@@ -1,0 +1,75 @@
+<!doctype html>
+<!--
+  Hand-built stand-in for an order details page whose item titles contain
+  words that also name rows of the order summary ("Total", "Shipping",
+  "Tax", "P&G"), used by tests/orderDetailTitleWords.test.mjs. NOT a capture
+  of a real page: the titles, product IDs, seller and amounts are made up.
+  The markup follows the real page: each item a
+  data-component="purchasedItems" block with an image link (no text) and a
+  title link, the price in data-component="unitPrice", and the summary rows
+  after the items.
+-->
+<html><body>
+<div id="orderDetails">
+  <span>Order placed June 25, 2026</span>
+  <div class="" data-component="purchasedItems">
+    <div class="a-fixed-left-grid a-spacing-none"><div class="a-fixed-left-grid-inner">
+      <div class="" data-component="itemImage"><a class="a-link-normal" href="/dp/B000000011?ref_=image"><img alt="item" src="x.jpg"></a></div>
+      <div class="" data-component="itemTitle"><div class="a-row"><a class="a-link-normal" href="/dp/B000000011?ref_=title">Example Brand Dog Dental Treats, Large Breed, Fresh Flavor, 1.5 lb. Bag (30 Treats Total)</a></div></div>
+      <div class="" data-component="orderedMerchant"><span class="a-size-small a-color-secondary">Sold by: <a class="a-link-normal" href="/gp/aag/main?seller=A0000000000000">Example Seller</a></span></div>
+      <div class="" data-component="unitPrice"><span class="a-price a-text-price"><span class="a-offscreen">$15.54</span><span aria-hidden="true">$15.54</span></span></div>
+    </div></div>
+  </div>
+  <div class="" data-component="purchasedItems">
+    <div class="a-fixed-left-grid a-spacing-none"><div class="a-fixed-left-grid-inner">
+      <div class="" data-component="itemImage"><a class="a-link-normal" href="/dp/B000000012?ref_=image"><img alt="item" src="x.jpg"></a></div>
+      <div class="" data-component="itemTitle"><div class="a-row"><a class="a-link-normal" href="/dp/B000000012?ref_=title">Example Brand Poly Mailers Shipping Bags 10x13 Inch, 100 Pack</a></div></div>
+      <div class="" data-component="orderedMerchant"><span class="a-size-small a-color-secondary">Sold by: <a class="a-link-normal" href="/gp/aag/main?seller=A0000000000000">Example Seller</a></span></div>
+      <div class="" data-component="unitPrice"><span class="a-price a-text-price"><span class="a-offscreen">$9.99</span><span aria-hidden="true">$9.99</span></span></div>
+    </div></div>
+  </div>
+  <div class="" data-component="purchasedItems">
+    <div class="a-fixed-left-grid a-spacing-none"><div class="a-fixed-left-grid-inner">
+      <div class="" data-component="itemImage"><a class="a-link-normal" href="/dp/B000000013?ref_=image"><img alt="item" src="x.jpg"></a></div>
+      <div class="" data-component="itemTitle"><div class="a-row"><a class="a-link-normal" href="/dp/B000000013?ref_=title">Example Brand Tax Document Organizer Folder, 12 Pockets</a></div></div>
+      <div class="" data-component="orderedMerchant"><span class="a-size-small a-color-secondary">Sold by: <a class="a-link-normal" href="/gp/aag/main?seller=A0000000000000">Example Seller</a></span></div>
+      <div class="" data-component="unitPrice"><span class="a-price a-text-price"><span class="a-offscreen">$12.50</span><span aria-hidden="true">$12.50</span></span></div>
+    </div></div>
+  </div>
+  <div class="" data-component="purchasedItems">
+    <div class="a-fixed-left-grid a-spacing-none"><div class="a-fixed-left-grid-inner">
+      <div class="" data-component="itemImage"><a class="a-link-normal" href="/dp/B000000014?ref_=image"><img alt="item" src="x.jpg"></a></div>
+      <div class="" data-component="itemTitle"><div class="a-row"><a class="a-link-normal" href="/dp/B000000014?ref_=title">P&amp;G Example Laundry Pacs, 42 Count</a></div></div>
+      <div class="" data-component="orderedMerchant"><span class="a-size-small a-color-secondary">Sold by: <a class="a-link-normal" href="/gp/aag/main?seller=A0000000000000">Example Seller</a></span></div>
+      <div class="" data-component="unitPrice"><span class="a-price a-text-price"><span class="a-offscreen">$13.97</span><span aria-hidden="true">$13.97</span></span></div>
+    </div></div>
+  </div>
+  <div id="od-subtotals">
+    <div class="a-row"><span>
+Item(s) Subtotal:
+</span><span>
+$52.00
+</span></div>
+    <div class="a-row"><span>
+Shipping &amp; Handling:
+</span><span>
+$0.00
+</span></div>
+    <div class="a-row"><span>
+Total before tax:
+</span><span>
+$52.00
+</span></div>
+    <div class="a-row"><span>
+Estimated tax to be collected:
+</span><span>
+$2.60
+</span></div>
+    <div class="a-row"><span>
+Grand Total:
+</span><span>
+$54.60
+</span></div>
+  </div>
+</div>
+</body></html>
