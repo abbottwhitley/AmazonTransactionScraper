@@ -105,7 +105,7 @@ Comprehensive format with all available order information. **One row per card tr
 - **Grand Total**: Grand total amount from the order details page (before refunds)
 - **Order Total**: Net amount after refunds (grand total - refund amount)
 - **Refund Amount**: Refund amount if applicable (empty if no refund)
-- **Items**: Semicolon-separated list of product names
+- **Items**: Semicolon-separated list of product names. Since 2.4.0 a product whose title contains a word from the order summary ("Total", "Tax", "Shipping") is exported like any other; before that it was dropped, and an order of only such items exported with no items
 - **Item Prices**: Semicolon-separated prices, parallel to Items (blank where a price wasn't found)
 - **Item ASINs**: Semicolon-separated Amazon product IDs (ASINs), parallel to Items (blank where an item had no product link). Added in 2.3.0; a title can change, the ASIN doesn't
 - **Payment Method**: Payment method used (e.g., "Prime Visa ending in 5678")

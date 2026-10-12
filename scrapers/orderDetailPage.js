@@ -354,6 +354,19 @@
       // products whose names contain "Gift Card" or "Discount".
       const summaryLabelPattern = CONST.SUMMARY_LABEL_PATTERN || /:\s*$/;
 
+      // EXCLUDED_KEYWORDS ("Total", "Tax", "Shipping", "P&G"...) names the
+      // order summary's rows, and is matched anywhere in a line. It must
+      // not be applied to the text of a product link: that text is a
+      // product's title, and real titles contain those words. "...Dog
+      // Treats (36 Treats Total)" was dropped as a summary row, and an
+      // order of only that item exported with no items (found 2026-10-12
+      // on two saved order pages; none of 333 exported titles contained
+      // any of the words). Only the colon test applies to a link. The
+      // keyword list still applies to plain lines of text, below.
+      function isSummaryLabelLink(linkText) {
+        return summaryLabelPattern.test(linkText);
+      }
+
       // Amazon commonly renders a price as e.g.
       // <span class="a-price"><span class="a-offscreen">$49.17</span>
       // <span aria-hidden="true">...whole/fraction split for display...</span></span>
@@ -415,9 +428,7 @@
               const linkText = link.textContent?.trim();
               const minLength = CONST.MIN_TEXT_LENGTH || 5;
               if (linkText && linkText.length > minLength && linkText.length <= maxItemTitleLength) {
-                const isExcluded = summaryLabelPattern.test(linkText) || excludedKeywords.some(keyword =>
-                  linkText.toLowerCase().includes(keyword.toLowerCase())
-                );
+                const isExcluded = isSummaryLabelLink(linkText);
                 if (!isExcluded) {
                   addItem(linkText, containerPrice, asinFromLink(link));
                 }
@@ -464,9 +475,7 @@
           if (isInPageChrome(link)) return;
           const linkText = link.textContent?.trim();
           if (linkText && linkText.length > minTextLengthStrict && linkText.length <= maxItemTitleLength) {
-            const isExcluded = summaryLabelPattern.test(linkText) || excludedKeywords.some(keyword =>
-              linkText.toLowerCase().includes(keyword.toLowerCase())
-            );
+            const isExcluded = isSummaryLabelLink(linkText);
             let parent = link.parentElement;
             let inSummary = false;
             const summaryPatterns = CONST.SUMMARY_SECTION_PATTERNS ||
