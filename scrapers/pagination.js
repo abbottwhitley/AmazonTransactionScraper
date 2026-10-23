@@ -1,6 +1,8 @@
 (function() {
   'use strict';
 
+  const INFINITE_LIST_ROW_SELECTOR = '[data-testid="transaction-link"]';
+
   /**
    * Pagination handling utilities
    */
@@ -20,11 +22,94 @@
     }
 
     /**
-     * Clicks the next page button
+     * True on the transactions page since 2026-10: one growing list of
+     * transaction-link rows, with older rows loaded as the list scrolls, in
+     * place of pages and a Next Page button. Rows already loaded stay in the
+     * page, so each extraction sees every row so far.
+     * @returns {boolean}
+     */
+    isInfiniteList() {
+      return document.querySelector(INFINITE_LIST_ROW_SELECTOR) !== null;
+    }
+
+    /**
+     * Scrolls the infinite list to its end and waits for more rows.
+     * The list scrolls inside its own element, not the window, so only that
+     * element is scrolled; the page stays where it is. Only if no such
+     * element is found is the last row scrolled into view (page and all).
+     * @returns {Promise<boolean>} True if more rows arrived, false at the end
+     *   of the list or if none arrived in time
+     */
+    async loadMoreRows() {
+      const CONST = this.config;
+      const rows = document.querySelectorAll(INFINITE_LIST_ROW_SELECTOR);
+      const before = rows.length;
+      const lastRow = rows[rows.length - 1];
+      const container = this._scrollContainerOf(lastRow);
+
+      if (this.logger) {
+        this.logger.info(`🔍 Scrolling the transaction list for more rows (${before} loaded, ` +
+          `oldest ${this._rowDate(lastRow)})${container ? '' : ' -- no scrolling list element found, scrolling the page'}...`);
+      }
+      if (container) {
+        container.scrollTop = container.scrollHeight;
+      } else {
+        lastRow.scrollIntoView({ block: 'end' });
+      }
+
+      const timeoutMs = CONST.INFINITE_SCROLL_TIMEOUT_MS || 10000;
+      const pollMs = 250;
+      for (let waited = 0; waited < timeoutMs; waited += pollMs) {
+        await this.sleep(pollMs);
+        const now = document.querySelectorAll(INFINITE_LIST_ROW_SELECTOR).length;
+        if (now > before) {
+          // Let the rest of the batch render before it is read.
+          await this.sleep(CONST.INFINITE_SCROLL_DELAY_MS || 1000);
+          if (this.logger) {
+            const all = document.querySelectorAll(INFINITE_LIST_ROW_SELECTOR);
+            this.logger.info(`✅ ${all.length - before} more row(s) loaded, oldest now ${this._rowDate(all[all.length - 1])}`);
+          }
+          return true;
+        }
+      }
+      if (this.logger) {
+        this.logger.info(`🛑 No more rows after ${timeoutMs / 1000}s of waiting -- end of the transaction list`);
+      }
+      return false;
+    }
+
+    /**
+     * A row's date text, for the log.
+     * @private
+     */
+    _rowDate(row) {
+      return row?.querySelector('[data-testid="text"]')?.textContent?.trim() || 'unknown date';
+    }
+
+    /**
+     * Nearest ancestor of an element that scrolls vertically.
+     * @private
+     */
+    _scrollContainerOf(element) {
+      for (let el = element?.parentElement; el && el !== document.body; el = el.parentElement) {
+        const overflowY = getComputedStyle(el).overflowY;
+        if ((overflowY === 'auto' || overflowY === 'scroll') && el.scrollHeight > el.clientHeight) {
+          return el;
+        }
+      }
+      return null;
+    }
+
+    /**
+     * Clicks the next page button, or on the infinite list loads more rows
      * @returns {Promise<boolean>} True if next page was clicked, false otherwise
      */
     async clickNextPage() {
       const CONST = this.config;
+
+      if (this.isInfiniteList()) {
+        return this.loadMoreRows();
+      }
       
       if (this.logger) {
         this.logger.info('🔍 Searching for Next Page button...');

@@ -114,7 +114,9 @@ Comprehensive format with all available order information. **One row per card tr
 
 Transaction Amount, Transaction Type and Card are blank on a row whose transaction couldn't be read from the page; the export then falls back to one row for that order. After each export the console prints a `🧾 Ledger accounting` table listing every exported row, so a missing amount is visible rather than silent.
 
-To check the row extraction without touching Amazon: `node tests/ledgerRows.test.mjs` (runs against `tests/fixtures/transactionsPage.html` in headless Chromium; needs `npm install` in `automation/`).
+Amazon redesigned the transactions page in October 2026: one link per transaction carrying its own short date ("Oct 22, 2026"), with no date headers and no order URL in the link, and no Next Page button -- older transactions load as the list scrolls. 2.5.0 reads that page, scrolling the list itself until it reaches a transaction older than the start date (or the list ends; it waits up to 10 seconds for more rows each time). Since 2.6.0 only the list scrolls, not the whole page, and the console logs the oldest transaction loaded after each scroll. Since 2.7.0 the selectors for the earlier page are not tried on the new one, so the console no longer fills with "No elements found with any selector" warnings. Before 2.5.0 the export stopped with "Could not find transactions for the selected date range".
+
+To check the row extraction without touching Amazon: `node tests/transactionsPage2026-10.test.mjs` (the page since October 2026) and `node tests/ledgerRows.test.mjs` (the earlier page), run against the fixtures in `tests/fixtures/` in headless Chromium; needs `npm install` in `automation/`.
 
 **Note:** Categories are automatically assigned based on item names using keyword matching. Items that don't match specific categories default to "Shopping". Categories can be customized by editing `data/categoryRules.js`.
 

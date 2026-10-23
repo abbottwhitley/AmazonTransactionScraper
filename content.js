@@ -532,19 +532,20 @@
     ];
     const findAllElements = CONST.findAllElementsWithFallbacks || 
       ((selectors) => Array.from(document.querySelectorAll(selectors.join(', '))));
+    const datePattern = CONST.DATE_PATTERN || 
+      /\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2},\s+\d{4}/gi;
     const dateElements = findAllElements(dateSelectors);
     const dates = [];
     
+    // Only a full date with a year; see scrapers/transactionPage.js.
     dateElements.forEach(el => {
-      const text = el.textContent?.trim() || '';
-      const parsed = parseDateFromTransaction(text);
+      const match = (el.textContent || '').match(new RegExp(datePattern.source, 'i'));
+      const parsed = match ? parseDateFromTransaction(match[0]) : null;
       if (parsed) {
         dates.push(parsed);
       }
     });
     
-    const datePattern = CONST.DATE_PATTERN || 
-      /(January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+\d{4}/gi;
     const pageText = document.body.textContent || '';
     let match;
     while ((match = datePattern.exec(pageText)) !== null) {
@@ -573,11 +574,11 @@
     return [];
   }
 
-  function extractLedgerRows() {
+  function extractLedgerRows(seenRowElements) {
     const scraper = getScraperForPage ? getScraperForPage(window.location.href) : null;
     if (scraper && typeof scraper.extractLedgerRows === 'function') {
       try {
-        return scraper.extractLedgerRows();
+        return scraper.extractLedgerRows(seenRowElements);
       } catch (error) {
         // The ledger is additive: never let it break the order export.
         logger.error('Ledger extraction failed, continuing without it:', error);
@@ -629,7 +630,8 @@
       logger.debug(`Page ${pageCount + 1}: Found ${dates.length} date headers`);
 
       if (dates.length === 0) {
-        logger.debug('No dates found on current page');
+        // Warn, not debug: this is how an Amazon page redesign shows up.
+        logger.warn('No transaction dates found on current page -- has Amazon changed the page?');
         break;
       }
 
@@ -662,6 +664,8 @@
   async function collectAllOrderLinks() {
     const allOrderLinks = [];
     collectedLedgerRows = [];
+    // Rows already collected: on the infinite list every pass sees them again.
+    const seenLedgerRows = new Set();
     let pageCount = 1; // Start at 1 since we're collecting from the current page
     const settings = appState ? appState.getDateFilterSettings() : 
                      (dateFilter ? dateFilter.getSettings() : dateFilterSettings);
@@ -698,14 +702,19 @@
         }
         
         allOrderLinks.push(...pageOrderLinks);
-        collectedLedgerRows.push(...extractLedgerRows());
+        collectedLedgerRows.push(...extractLedgerRows(seenLedgerRows));
         
         const dates = extractTransactionDates();
         const hasTargetDate = dates.some(d => isDateInTargetRange(d));
         
         // Check if we've gone too far back (before start date)
-        // We should stop when ALL dates on the page are before the start date
-        const hasPassedStart = dates.length > 0 && dates.every(d => hasPassedTargetMonth(d));
+        // We should stop when ALL dates on the page are before the start date.
+        // The infinite list (since 2026-10) keeps its newest rows, so there
+        // the test is whether the oldest row loaded is before it.
+        const infiniteList = !!(pagination && pagination.isInfiniteList && pagination.isInfiniteList());
+        const hasPassedStart = dates.length > 0 && (infiniteList ?
+          dates.some(d => hasPassedTargetMonth(d)) :
+          dates.every(d => hasPassedTargetMonth(d)));
         
         // Also check if we've passed the end date (for forward pagination scenarios)
         // BUT: Don't stop if we're on the first page and all dates are after end date
@@ -720,14 +729,16 @@
             logger.info(`   - Dates on page: ${dateStrs}`);
           }
           logger.info(`   - Has target date (in range): ${hasTargetDate}`);
-          logger.info(`   - Has passed start (all before ${settings.startDate.toLocaleDateString()}): ${hasPassedStart}`);
+          logger.info(`   - Has passed start (${infiniteList ? 'oldest row' : 'all'} before ${settings.startDate.toLocaleDateString()}): ${hasPassedStart}`);
           logger.info(`   - Has passed end (all after ${settings.endDate.toLocaleDateString()}): ${hasPassedEnd}`);
         }
         
         // Stop if we've gone too far back (all dates are before start date)
         // This is the correct stopping condition: stop when we find October dates while looking for November
         if (hasPassedStart) {
-          logger.info(`🛑 STOPPING: All dates on page ${pageCount} are before start date (${settings.startDate.toLocaleDateString()})`);
+          logger.info(infiniteList ?
+            `🛑 STOPPING: the list has reached rows before the start date (${settings.startDate.toLocaleDateString()})` :
+            `🛑 STOPPING: All dates on page ${pageCount} are before start date (${settings.startDate.toLocaleDateString()})`);
           passedEndDate = true;
           break;
         }
@@ -778,7 +789,7 @@
       }
       const pageOrderLinks = extractOrderLinks();
       allOrderLinks.push(...pageOrderLinks);
-      collectedLedgerRows.push(...extractLedgerRows());
+      collectedLedgerRows.push(...extractLedgerRows(seenLedgerRows));
       pageCount = 1;
     }
 
