@@ -24,7 +24,11 @@
     CONTEXT_CHECK_SIZE: 20,
 
     // Date Patterns
-    DATE_PATTERN: /(January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+\d{4}/gi,
+    // Full or abbreviated month, day and a year: "October 22, 2026" (the
+    // page before 2026-10) or "Oct 22, 2026" (the page since). The year is
+    // required: Chrome reads a yearless "Fri, Oct 16" (the nav bar's
+    // browsing-history widget) as October 16, 2001.
+    DATE_PATTERN: /\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2},\s+\d{4}/gi,
     DATE_PATTERN_SIMPLE: /(\w+ \d{1,2}, \d{4})/,
     DATE_PATTERN_SLASH: /(\d{1,2}\/\d{1,2}\/\d{4})/,
     DATE_PATTERN_ISO: /(\d{4}-\d{2}-\d{2})/,
@@ -66,6 +70,9 @@
         'a[href*="orderId"]'
       ],
       dateHeaders: [
+        // Since 2026-10 every row is a transaction-link carrying its own
+        // date as a plain text span; there are no date headers or classes.
+        '[data-testid="transaction-link"] [data-testid="text"]',
         '[class*="transaction-date"]',
         '[data-pmts-component-id*="transaction-date"]',
         '[data-pmts-component-id*="transaction-date"] span',

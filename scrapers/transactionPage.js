@@ -1,6 +1,37 @@
 (function() {
   'use strict';
 
+  // Defaults for when CONFIG is unavailable; see core/constants.js
+  // DATE_PATTERN for why the year is required.
+  const DEFAULT_DATE_PATTERN = /\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2},\s+\d{4}/gi;
+  const TRANSACTION_ROW_DATE_SELECTOR = '[data-testid="transaction-link"] [data-testid="text"]';
+
+  // An order link worth fetching. Since 2026-10 every transaction row is an
+  // <a href="#"> handled by script; its .href resolves to the transactions
+  // page itself, which is not an order page.
+  function isNavigableLink(el) {
+    if (!el || el.tagName !== 'A') return false;
+    const href = (el.getAttribute('href') || '').trim();
+    return href !== '' && !href.startsWith('#') && !/^javascript:/i.test(href);
+  }
+
+  // The transactions page since 2026-10: rows are transaction-links. The
+  // selectors for the page before it all miss there, and each miss logs a
+  // warning on every pass, so they are skipped.
+  function isTransactionLinkPage() {
+    return document.querySelector('[data-testid="transaction-link"]') !== null;
+  }
+
+  // Text walker filter: page text only. Since 2026-10 the page embeds its
+  // data as JSON in <script id="__NEXT_DATA__">, whose "Order #..." strings
+  // would otherwise become rows with no amount.
+  const VISIBLE_TEXT_FILTER = {
+    acceptNode(node) {
+      return node.parentElement?.closest('script, style, noscript, template') ?
+        NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+    }
+  };
+
   /**
    * Base scraper class (Strategy pattern)
    */
@@ -32,6 +63,7 @@
     extractTransactionDates() {
       const CONST = this.config;
       const dateSelectors = CONST.TRANSACTION_PAGE?.dateHeaders || [
+        TRANSACTION_ROW_DATE_SELECTOR,
         '[class*="transaction-date"]',
         '[data-pmts-component-id*="transaction-date"]',
         '[data-pmts-component-id*="transaction-date"] span',
@@ -55,22 +87,33 @@
           return results;
         });
       
-      const dateElements = findAllElements(dateSelectors);
+      const datePattern = CONST.DATE_PATTERN || DEFAULT_DATE_PATTERN;
+      // On the page since 2026-10 the rows' own dates are the only ones
+      // that count: the collection loop stops on the oldest date it sees,
+      // so a stray date elsewhere on the page must not be among them.
+      const rowsOnly = isTransactionLinkPage();
+      const dateElements = rowsOnly ?
+        Array.from(document.querySelectorAll(TRANSACTION_ROW_DATE_SELECTOR)) :
+        findAllElements(dateSelectors);
       const dates = [];
       
+      // Parse only a full date inside the element's text, never the whole
+      // text: new Date() accepts almost anything, including a yearless
+      // "Fri, Oct 16" (as 2001).
       dateElements.forEach(el => {
-        const text = el.textContent?.trim() || '';
+        const match = (el.textContent || '').match(new RegExp(datePattern.source, 'i'));
+        if (!match) return;
         const parsed = this.dateUtils ? 
-          this.dateUtils.parseDateFromTransaction(text) :
-          this._parseDateFromTransaction(text);
+          this.dateUtils.parseDateFromTransaction(match[0]) :
+          this._parseDateFromTransaction(match[0]);
         if (parsed) {
           dates.push(parsed);
         }
       });
       
+      if (rowsOnly) return dates;
+
       // Also try to find dates in the page text (more aggressive search)
-      const datePattern = CONST.DATE_PATTERN || 
-        /(January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+\d{4}/gi;
       const pageText = document.body.textContent || '';
       let match;
       const foundDates = new Set(); // Use Set to track unique date strings
@@ -149,7 +192,9 @@
         'a[href*="orderId"]'
       ];
 
-      orderDetailLinkSelectors.forEach(selector => {
+      // No order-page hrefs on the 2026-10 page: its IDs come from the text
+      // search below.
+      (isTransactionLinkPage() ? [] : orderDetailLinkSelectors).forEach(selector => {
         const links = findAllElements([selector]);
         links.forEach(link => {
           const href = link.getAttribute('href');
@@ -167,7 +212,7 @@
           const hrefMatch = href ? href.match(urlPattern) : null;
           if (hrefMatch) candidates.push((hrefMatch[1] || hrefMatch[2]).trim());
 
-          if (candidates.length > 0 && href) {
+          if (candidates.length > 0 && isNavigableLink(link)) {
             // Real Amazon order IDs are always XXX-XXXXXXX-XXXXXXX. Without
             // this, a stray "Order # -" style match elsewhere on the page
             // (a UI label, not a real order) can produce a bogus orderId
@@ -204,7 +249,7 @@
       const walker = document.createTreeWalker(
         document.body,
         NodeFilter.SHOW_TEXT,
-        null,
+        VISIBLE_TEXT_FILTER,
         false
       );
       
@@ -226,7 +271,7 @@
             // Search up the DOM tree and in siblings for links
             for (let i = 0; i < 10 && searchElement && searchElement !== document.body; i++) {
               // Check if this element is a link
-              if (searchElement.tagName === 'A' && searchElement.href) {
+              if (isNavigableLink(searchElement)) {
                 foundLink = searchElement;
                 break;
               }
@@ -234,7 +279,7 @@
               // Check siblings for links
               const siblings = Array.from(searchElement.parentElement?.children || []);
               for (const sibling of siblings) {
-                if (sibling.tagName === 'A' && sibling.href && 
+                if (isNavigableLink(sibling) && 
                     (sibling.href.includes('order') || sibling.href.includes(orderId) || 
                      sibling.textContent.includes(orderId))) {
                   foundLink = sibling;
@@ -245,6 +290,7 @@
               // Check children for links
               const childLinks = searchElement.querySelectorAll('a[href]');
               for (const childLink of childLinks) {
+                if (!isNavigableLink(childLink)) continue;
                 if (childLink.href.includes('order') || childLink.href.includes(orderId) ||
                     childLink.textContent.includes(orderId)) {
                   foundLink = childLink;
@@ -277,8 +323,9 @@
                 transactionDate: transactionDate
               });
             } else {
-              // Construct URL from order ID
-              const constructedUrl = `https://www.amazon.com/gp/your-account/order-details/ref=oh_aui_detailpage_o00_s00?ie=UTF8&orderID=${orderId}`;
+              // Construct URL from order ID -- the order page the
+              // transactions page linked to before 2026-10 (see above).
+              const constructedUrl = `https://www.amazon.com/gp/css/summary/edit.html?orderID=${encodeURIComponent(orderId)}`;
               orderLinkMap.set(orderId, {
                 orderId: orderId,
                 url: constructedUrl,
@@ -347,22 +394,27 @@
      *   "Points" for a row that never reaches a bank, '' if unrecognised.
      *   amount is signed the way a bank shows it: negative for a charge,
      *   positive for a refund.
+     * @param {Set} [seenRowElements] row elements already returned; rows in
+     *   it are skipped and new ones added. The list since 2026-10 grows in
+     *   place, so each extraction sees the rows of the ones before.
      */
-    extractLedgerRows() {
+    extractLedgerRows(seenRowElements = null) {
       const CONST = this.config;
       const AMAZON_ORDER_ID_PATTERN = CONST.AMAZON_ORDER_ID_PATTERN || /^[A-Za-z0-9]{2,4}-\d{7}-\d{7}$/;
       const orderRefPattern = /Order\s*#\s*([A-Za-z0-9]{2,4}-\d{7}-\d{7})/gi;
       const orderLabelPattern = /Order\s*#/gi;
       // Optional sign (ASCII hyphen, Unicode minus, or plus), then $1,234.56
       const moneyPattern = /([-\u2212+])?\s*\$\s*([\d,]+\.\d{2})/;
-      const cardPattern = /([A-Za-z][A-Za-z ]*?)\s*\*{4}\s*(\d{4})/;
+      // "Visa ****5678" before 2026-10. Since then the masking is bullets and
+      // the card name sits in its own element (cardFromMethodDetails).
+      const cardPattern = /([A-Za-z][A-Za-z ]*?)\s*(?:\*|\u2022){4}\s*(\d{4})/;
       const MAX_CLIMB = 10;
 
       const dateHeaders = this._findDateHeaders();
       const rows = [];
       const seenContainers = new Set();
 
-      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, VISIBLE_TEXT_FILTER, false);
       let node;
       while ((node = walker.nextNode())) {
         const text = node.textContent || '';
@@ -392,6 +444,10 @@
           const rowElement = container || node.parentElement;
           if (!rowElement || seenContainers.has(rowElement)) continue;
           seenContainers.add(rowElement);
+          if (seenRowElements) {
+            if (seenRowElements.has(rowElement)) continue;
+            seenRowElements.add(rowElement);
+          }
 
           const rowText = (container ? container.textContent : text) || '';
           const labelledRefund = /Refund/i.test(rowText);
@@ -409,11 +465,15 @@
           }
           const kind = (labelledRefund || explicitSign === '+') ? 'refund' : 'charge';
 
-          let card = '';
-          const cardMatch = rowText.match(cardPattern);
-          if (cardMatch) card = `${cardMatch[1].trim()} ****${cardMatch[2]}`;
-          else if (/gift\s*card/i.test(rowText)) card = 'Gift Card';
-          else if (/points/i.test(rowText)) card = 'Points';
+          // Always written "<name> ****<last 4>": finance_toolkit's
+          // enrichment/amazon.py recognises a bank card by the asterisks.
+          let card = this._cardFromMethodDetails(rowElement);
+          if (!card) {
+            const cardMatch = rowText.match(cardPattern);
+            if (cardMatch) card = `${cardMatch[1].trim()} ****${cardMatch[2]}`;
+            else if (/gift\s*card/i.test(rowText)) card = 'Gift Card';
+            else if (/points/i.test(rowText)) card = 'Points';
+          }
 
           rows.push({
             orderId,
@@ -441,15 +501,31 @@
     }
 
     /**
+     * Helper: the card on a 2026-10 row, from its method-details elements.
+     * Reading these avoids the text pattern taking the merchant run into the
+     * card name ("AMZN Mktp USPrime Visa"). A row with a name but no number
+     * (rewards points) gets '' so it never passes for a bank card.
+     * @private
+     */
+    _cardFromMethodDetails(rowElement) {
+      const scope = rowElement.closest('[data-testid="transaction-link"]') || rowElement;
+      const name = scope.querySelector('[data-testid="method-details-name"]');
+      const number = scope.querySelector('[data-testid="method-details-number"]');
+      if (!name || !number) return '';
+      const last4 = (number.textContent || '').trim();
+      return /^\d{4}$/.test(last4) ? `${name.textContent.trim()} ****${last4}` : '';
+    }
+
+    /**
      * Helper: Find the page's date headers, sorted by DOM position
      * @private
      */
     _findDateHeaders() {
       const CONST = this.config;
       const dateHeaders = [];
-      const datePattern = CONST.DATE_PATTERN ? new RegExp(CONST.DATE_PATTERN.source, 'i') : 
-        /(January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+\d{4}/i;
+      const datePattern = new RegExp((CONST.DATE_PATTERN || DEFAULT_DATE_PATTERN).source, 'i');
       const dateSelectors = CONST.TRANSACTION_PAGE?.dateHeaders || [
+        TRANSACTION_ROW_DATE_SELECTOR,
         '[class*="transaction-date"]',
         '[data-pmts-component-id*="transaction-date"]',
         '[class*="TransactionDate"]'
@@ -457,7 +533,8 @@
       const findAllElements = CONST.findAllElementsWithFallbacks || 
         ((selectors) => Array.from(document.querySelectorAll(selectors.join(', '))));
       
-      dateSelectors.forEach(selector => {
+      const selectorsToTry = isTransactionLinkPage() ? [TRANSACTION_ROW_DATE_SELECTOR] : dateSelectors;
+      selectorsToTry.forEach(selector => {
         const dateElements = findAllElements([selector]);
         dateElements.forEach(el => {
           const dateText = el.textContent?.trim() || '';
@@ -532,6 +609,16 @@
         }
         return null;
       }
+      // Since 2026-10 each row is a transaction-link holding its own date.
+      // Take that one: the row's container comes before its own date span
+      // in document order, so the search below would find the row above.
+      const elementNode = element && element.nodeType === Node.ELEMENT_NODE ? element : element?.parentElement;
+      const row = elementNode?.closest('[data-testid="transaction-link"]');
+      if (row) {
+        const own = dateHeaders.find(h => row.contains(h.element));
+        if (own) return own.date;
+      }
+
       const elementPosition = this._getElementPosition(element);
       
       // Find the most recent date header that appears before this element
