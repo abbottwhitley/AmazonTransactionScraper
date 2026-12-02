@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<!-- Hand-built, invented data. Mirrors the structure of a Sam's Club order
+     details page (Scan & Go receipt) as rendered in December 2026: item
+     tiles with data-testid hooks, a line price in split spans, the payment
+     list shown twice, and every item listed again in a printable invoice. -->
+<html><body>
+<header><a href="/account">Account</a> <span>Hi, Member</span></header>
+<main>
+  <nav><a href="/orders">Purchase history</a> / <span>Order details</span></nav>
+  <p>Thanks for being a member since 2020</p>
+  <div><span>Purchase History</span></div>
+  <div><span>Mar 7, 2026</span><span>|</span><span>TC 1234 5678 9012 3456 7890 1</span></div>
+  <a href="#">Print receipt</a>
+  <div data-testid="orderInfoCard">
+    <div>Scan &amp; Go</div>
+    <div><h3>Store location</h3><div>Springfield Sam's Club</div><div>1 MAIN ST, Springfield, ZZ 00000</div></div>
+    <div>6  items</div>
+    <div data-testid="itemtile-stack">
+      <a href="/ip/Test-Brand-Whole-Milk-1-gal/11111111"><span data-testid="productName">Test Brand Whole Milk 1 gal.</span></a>
+      <div>$3.50</div><div>Qty 1</div>
+      <div data-testid="line-price"><span><span>$</span><span>3</span><span>50</span></span></div>
+    </div>
+    <div data-testid="itemtile-stack">
+      <a href="/ip/Test-Brand-Ground-Coffee-32-oz/22222222"><span data-testid="productName">Test Brand Ground Coffee 32 oz.</span></a>
+      <div>$15.00</div><div>Qty 1</div><div>$4.00 <span>from savings</span></div>
+      <div data-testid="line-price"><span><span>$</span><span>11</span><span>00</span></span></div>
+      <span>Was $15.00</span><div aria-hidden="true">$15.00</div>
+    </div>
+    <div data-testid="itemtile-stack">
+      <a href="/ip/Test-Brand-Paper-Towels-12-rolls/33333333"><span data-testid="productName">Test Brand Paper Towels, 12 rolls</span></a>
+      <div>$10.00/ea</div><div>Qty 2</div>
+      <div data-testid="line-price"><span><span>$</span><span>20</span><span>00</span></span></div>
+    </div>
+    <div data-testid="itemtile-stack">
+      <a href="/ip/Test-Wiper-Blade/44444444"><span data-testid="productName">Test Wiper Blade</span></a>
+      <div>$9.00</div><div>Qty 1</div>
+      <div data-testid="line-price"><span><span>$</span><span>9</span><span>00</span></span></div>
+    </div>
+    <div data-testid="itemtile-stack">
+      <a href="/ip/Test-Wiper-Blade/55555555"><span data-testid="productName">Test Wiper Blade</span></a>
+      <div>$9.00</div><div>Qty 1</div>
+      <div data-testid="line-price"><span><span>$</span><span>9</span><span>00</span></span></div>
+    </div>
+  </div>
+  <section class="od-print-view">
+    <div>Test Brand Whole Milk 1 gal.</div><div>Qty 1</div><div>$3.50</div>
+    <div>Test Brand Ground Coffee 32 oz.</div><div>Qty 1</div><div>$11.00</div>
+    <div>Test Brand Paper Towels, 12 rolls</div><div>Qty 2</div><div>$20.00</div>
+    <div>Test Wiper Blade</div><div>Qty 1</div><div>$9.00</div>
+    <div>Test Wiper Blade</div><div>Qty 1</div><div>$9.00</div>
+  </section>
+  <div class="print-bill-payment-section">
+  <h2>Payment methods</h2>
+  <div data-testid="payment-methods">
+    <div class="mobile"><h3>Payment method</h3><div><span>*1234</span><span>$54.60</span></div></div>
+    <div class="desktop"><h3>Payment method</h3><div><span>*1234</span><span>$54.60</span></div></div>
+  </div>
+  <div>
+    <div><span>Subtotal</span><span>$56.50</span></div>
+    <div><span>Savings</span><span>-$4.00</span></div>
+    <div><span class="sr-only">Sales tax $2.10</span><span aria-hidden="true">Sales tax&nbsp;</span><span>$2.10</span></div>
+    <div><span>Total</span><span>$54.60</span></div>
+  </div>
+  </div>
+  <div data-testid="digital-invoice"><span>TC 1234 5678 9012 3456 7890 1</span></div>
+</main>
+</body></html>
