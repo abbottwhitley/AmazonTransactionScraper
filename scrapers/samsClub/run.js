@@ -6,9 +6,11 @@
    * turns Sam's Club on in the extension's options (an optional permission).
    *
    * Nothing happens until the owner clicks "Export receipts" on Purchase
-   * History. The run then moves this tab through the receipts listed there,
-   * one at a time, waiting at least PAUSE_MS between them, and downloads one
-   * CSV at the end. It stops at once -- keeping what it has, never retrying
+   * History. The run then opens the receipts listed there one at a time, by
+   * clicking each card's own "View details" button (the page has no links to
+   * them), reads the receipt, goes back to Purchase History and opens the
+   * next, waiting at least PAUSE_MS each time, and downloads one CSV at the
+   * end. It stops at once -- keeping what it has, never retrying
    * -- at a bot or human check, a sign-in page, a receipt that does not
    * render within RENDER_TIMEOUT_MS, or the Stop button.
    */
@@ -34,7 +36,7 @@
   }
 
   function receiptIdOf(url) {
-    const m = new URL(url, location.href).pathname.match(/\/orders\/(\d{15,})\/?$/);
+    const m = new URL(url, location.href).pathname.match(/\/orders\/(\d{10,})\/?$/);
     return m ? m[1] : null;
   }
 
@@ -125,7 +127,7 @@
     const from = dateInput(isoDate(new Date(now.getFullYear(), now.getMonth() - 1, 1)));
     const to = dateInput(isoDate(now));
     const el = show(
-      'Exports the receipts listed on this page (load more first if you need older ones), ' +
+      'Exports the receipts listed on this page, ' +
         `up to ${MAX_RECEIPTS}, opening each in this tab. Receipts dated:`,
       []
     );
@@ -150,15 +152,15 @@
       show('Pick both dates.', [button('Back', showStartPanel)]);
       return;
     }
-    const links = Reader.collectReceiptLinks(document, location.href);
-    if (!links.length) {
+    const listed = Reader.collectReceipts(document);
+    if (!listed.length) {
       show('No receipts are listed on this page.', [button('Back', showStartPanel)]);
       return;
     }
     const run = {
       active: true,
       listUrl: location.href,
-      queue: links.map((l) => l.url),
+      queue: listed.map((r) => r.receiptId),
       index: 0,
       from: new Date(fy, fm - 1, fd).getTime(),
       to: new Date(ty, tm - 1, td).getTime(),
@@ -166,7 +168,7 @@
       skipped: 0
     };
     await saveRun(run);
-    location.assign(run.queue[0]);
+    await openNext(run);
   }
 
   async function finish(run, why) {
@@ -192,12 +194,24 @@
     URL.revokeObjectURL(url);
   }
 
-  async function waitForReceipt(run) {
+  function stopButton(run) {
+    return button('Stop', async () => {
+      const latest = (await loadRun()) || run;
+      latest.active = false;
+      await finish(latest, 'Stopped.');
+    });
+  }
+
+  /**
+   * Poll until ``ready()`` is true. Stops (returning a reason) at a bot
+   * check, a sign-in page, the Stop button, or the deadline.
+   */
+  async function waitFor(ready, what) {
     const deadline = Date.now() + RENDER_TIMEOUT_MS;
     while (Date.now() < deadline) {
       const reason = blockedReason();
       if (reason) return { stop: reason };
-      if (Reader.isReceiptReady(document)) {
+      if (ready()) {
         await sleep(POLL_MS); // let the last pieces render
         return { ready: true };
       }
@@ -205,21 +219,34 @@
       if (!latest || !latest.active) return { stop: 'Stopped.' };
       await sleep(POLL_MS);
     }
-    return { stop: `Receipt ${run.index + 1} did not load within ${RENDER_TIMEOUT_MS / 1000} seconds` };
+    return { stop: `${what} did not appear within ${RENDER_TIMEOUT_MS / 1000} seconds` };
   }
 
-  async function continueRun(run) {
-    const stopButton = () => button('Stop', async () => {
-      const latest = (await loadRun()) || run;
-      latest.active = false;
-      await finish(latest, 'Stopped.');
-    });
-    show(`Reading receipt ${run.index + 1} of ${run.queue.length}…`, [stopButton()]);
+  async function stopHere(reason) {
+    const latest = await loadRun();
+    if (latest && latest.active) await finish(latest, `${reason}. The run stopped here and will not retry.`);
+  }
 
-    const waited = await waitForReceipt(run);
+  /** On Purchase History: click the next receipt's "View details" button. */
+  async function openNext(run) {
+    const id = run.queue[run.index];
+    show(`Opening receipt ${run.index + 1} of ${run.queue.length}…`, [stopButton(run)]);
+    const waited = await waitFor(() => !!Reader.detailsButton(document, id), `Receipt ${run.index + 1} on Purchase History`);
     if (waited.stop) {
-      const latest = await loadRun();
-      if (latest) await finish(latest, `${waited.stop}. The run stopped here and will not retry.`);
+      await stopHere(waited.stop);
+      return;
+    }
+    const latest = await loadRun();
+    if (!latest || !latest.active) return;
+    Reader.detailsButton(document, id).click();
+  }
+
+  /** On a receipt page: read it, then go back to Purchase History. */
+  async function readAndReturn(run) {
+    show(`Reading receipt ${run.index + 1} of ${run.queue.length}…`, [stopButton(run)]);
+    const waited = await waitFor(() => Reader.isReceiptReady(document), `Receipt ${run.index + 1}`);
+    if (waited.stop) {
+      await stopHere(waited.stop);
       return;
     }
 
@@ -247,11 +274,11 @@
     }
 
     await saveRun(run);
-    show(`Read receipt ${run.index} of ${run.queue.length}. Next in ${PAUSE_MS / 1000} seconds…`, [stopButton()]);
+    show(`Read receipt ${run.index} of ${run.queue.length}. Next in ${PAUSE_MS / 1000} seconds…`, [stopButton(run)]);
     await sleep(PAUSE_MS);
     const latest = await loadRun();
     if (!latest || !latest.active) return; // stopped while waiting
-    location.assign(run.queue[run.index]);
+    location.assign(run.listUrl);
   }
 
   // ---------- start ----------
@@ -260,8 +287,10 @@
     const run = await loadRun();
     if (run && run.active) {
       const expected = run.queue[run.index];
-      if (expected && receiptIdOf(location.href) === receiptIdOf(expected)) {
-        await continueRun(run);
+      if (isListPage()) {
+        await openNext(run);
+      } else if (expected && receiptIdOf(location.href) === expected) {
+        await readAndReturn(run);
       } else {
         const reason = blockedReason() || 'The tab left the receipts';
         await finish(run, `${reason}. The run stopped here and will not retry.`);
@@ -276,8 +305,8 @@
     }
   }
 
-  // Purchase History can be reached without a page load (the site is a
-  // single-page app), so look again when the address changes.
+  // The site opens a receipt without a page load (it is a single-page app),
+  // so look again whenever the address changes.
   let lastPath = null;
   function watch() {
     if (location.pathname !== lastPath) {
