@@ -166,6 +166,9 @@ const CONFIG = {
 The extension currently works on:
 - `https://*.amazon.com/*/cpe/yourpayments/transactions*` (Primary - Transactions page)
 
+With Sam's Club turned on (see below), also on `https://www.samsclub.com/*`,
+where it acts only on Purchase History (`/orders`) and receipt pages.
+
 It also loads on (but may not fully function):
 - `https://*.amazon.com/*/gp/css/order-history*`
 - `https://*.amazon.com/*/your-orders*`
@@ -175,8 +178,55 @@ It also loads on (but may not fully function):
 
 - `activeTab`: To access the current Amazon page
 - `downloads`: To download the CSV file
-- `storage`: To persist user preferences (date filter settings and CSV format preference)
+- `storage`: To persist user preferences (date filter settings and CSV format preference), and a Sam's Club run in progress
 - `host_permissions`: To access Amazon.com domains for fetching order detail pages
+- `scripting`: To add the Sam's Club script only once Sam's Club is turned on (no prompt on its own)
+- `optional_host_permissions` (`samsclub.com`): asked for only when you turn Sam's Club on in the options; an Amazon-only install never asks
+
+## Sam's Club receipts (since 2.8.0)
+
+Exports the receipts on Sam's Club's Purchase History page, one CSV row per
+item line, for financeAgent to split a warehouse run by category.
+
+**Turning it on.** Open the extension's options (chrome://extensions → the
+extension → Details → Extension options) and click **Turn on Sam's Club**.
+Chrome asks you to allow samsclub.com. **Turn off** removes the permission
+and the script.
+
+**A run.**
+
+1. Sign in on samsclub.com and open **Purchase History**. Load as many
+   receipts as you need on the page (the export uses only the receipts the
+   page lists).
+2. In the **Sam's Club export** panel (bottom right), pick the dates and
+   click **Export receipts**.
+3. The tab opens each listed receipt in turn, at least 3 seconds apart, at
+   most 60 per run, and downloads `sams-club-receipts-YYYY-MM-DD.csv` at the
+   end. **Stop** ends the run at any point and downloads what was read.
+
+The receipt pages are filled in by Sam's Club's own scripts after they load,
+so each one is read in the tab, as you would see it; nothing is fetched in the
+background and no Sam's Club API is called.
+
+**It stops at once, keeps what it has, and never retries** when a page shows a
+bot or human check, the site sends the tab to sign-in, a receipt does not
+appear within 20 seconds, or the tab goes anywhere else. Do not work around
+such a stop: wait, and export by hand if it happens again.
+
+**The CSV.** Header:
+`Receipt ID,Date,Channel,Club,Payments,Subtotal,Savings,Tax,Total,Item Number,Item Name,Quantity,Line Price`.
+One row per item line, the receipt's columns repeated on each. `Channel` is
+`club` (an in-club, Scan & Go or checkout-lane receipt) or `online`. Money is a
+plain positive decimal. `Payments` lists each payment as `<last four>=<amount>`
+joined by `|`. `Line Price` is the line's total after instant savings, so the
+line prices plus `Tax` make `Total`; `Subtotal` is before savings. A receipt
+with no items is one row with the item columns blank. financeAgent reads this
+layout (`enrichment/samsclub.py`); change both together.
+
+Code: `scrapers/samsClub/receiptPage.js` (reads a page; pure),
+`scrapers/samsClub/run.js` (the run and its panel), `data/samsClubCsv.js`,
+`background.js` (registers the script while the permission is granted),
+`options/`. Test: `node tests/samsClubReceipt.test.mjs`.
 
 ## File Structure
 

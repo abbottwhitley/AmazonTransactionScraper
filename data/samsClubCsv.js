@@ -1,0 +1,62 @@
+(function() {
+  'use strict';
+
+  /**
+   * Sam's Club receipts -> CSV, one row per item line.
+   *
+   * The column layout is a contract with financeAgent's toolkit
+   * (enrichment/samsclub.py); change both together. Receipt-level columns
+   * repeat on every row of their receipt. Money is a plain positive decimal
+   * with two places. Payments: each payment as "<label>=<amount>" joined by
+   * "|", a card's label being its last four digits. A receipt with no items
+   * (fuel, perhaps) is one row with the item columns blank.
+   */
+  const HEADER = [
+    'Receipt ID', 'Date', 'Channel', 'Club', 'Payments', 'Subtotal', 'Savings', 'Tax', 'Total',
+    'Item Number', 'Item Name', 'Quantity', 'Line Price'
+  ];
+
+  function escapeCSV(value) {
+    if (value === null || value === undefined) return '';
+    const s = String(value);
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }
+
+  function money(value) {
+    return value === null || value === undefined || Number.isNaN(value) ? '' : Math.abs(value).toFixed(2);
+  }
+
+  function rowsFor(receipt) {
+    const head = [
+      receipt.receiptId,
+      receipt.date,
+      receipt.channel,
+      receipt.club,
+      (receipt.payments || []).map((p) => `${p.label}=${money(p.amount)}`).join('|'),
+      money(receipt.subtotal),
+      money(receipt.savings),
+      money(receipt.tax),
+      money(receipt.total)
+    ];
+    const items = receipt.items || [];
+    if (!items.length) return [head.concat(['', '', '', ''])];
+    return items.map((item) => head.concat([
+      item.number,
+      item.name,
+      item.quantity === null || item.quantity === undefined ? '' : String(item.quantity),
+      money(item.linePrice)
+    ]));
+  }
+
+  function toCsv(receipts) {
+    const rows = [HEADER].concat(...receipts.map(rowsFor));
+    return rows.map((row) => row.map(escapeCSV).join(',')).join('\n') + '\n';
+  }
+
+  function filename(now = new Date()) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `sams-club-receipts-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.csv`;
+  }
+
+  window.SamsClubCsv = { HEADER, toCsv, filename };
+})();

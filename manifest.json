@@ -1,15 +1,19 @@
 {
   "manifest_version": 3,
   "name": "Amazon Transaction Exporter",
-  "version": "2.7.0",
-  "description": "Export Amazon transaction history to CSV",
+  "version": "2.8.0",
+  "description": "Export Amazon transaction history and Sam's Club receipts to CSV",
   "permissions": [
     "activeTab",
     "downloads",
-    "storage"
+    "storage",
+    "scripting"
   ],
   "host_permissions": [
     "https://*.amazon.com/*"
+  ],
+  "optional_host_permissions": [
+    "https://*.samsclub.com/*"
   ],
   "content_scripts": [
     {
@@ -46,6 +50,12 @@
       "css": ["styles.css"],
       "run_at": "document_end"
     }
-  ]
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": false
+  }
 }
-
