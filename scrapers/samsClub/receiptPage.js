@@ -136,6 +136,20 @@
    * @returns {Object} receiptId, date (MM/DD/YYYY), channel, club, payments,
    *   subtotal, savings, tax, total, items [{number, name, quantity, linePrice}]
    */
+  /**
+   * The receipt's own address, to open it again later: the page's address
+   * with only the parameters the receipt needs (groupId, storePurchase),
+   * since Purchase History has no links and groupId is found nowhere else.
+   */
+  function receiptUrl(parsed) {
+    const keep = new URLSearchParams();
+    for (const name of ['groupId', 'storePurchase']) {
+      if (parsed.searchParams.has(name)) keep.set(name, parsed.searchParams.get(name));
+    }
+    const query = keep.toString();
+    return `${parsed.origin}${parsed.pathname}${query ? `?${query}` : ''}`;
+  }
+
   function readReceipt(doc, url) {
     const parsed = new URL(url);
     const idMatch = parsed.pathname.match(RECEIPT_PATH);
@@ -153,6 +167,7 @@
 
     return {
       receiptId: idMatch ? idMatch[1] : '',
+      url: receiptUrl(parsed),
       date: dateMatch ? formatDate(dateMatch) : '',
       channel: parsed.searchParams.get('storePurchase') === 'true' ? 'club' : 'online',
       club: storeAt !== -1 && info[storeAt + 1] ? info[storeAt + 1] : '',

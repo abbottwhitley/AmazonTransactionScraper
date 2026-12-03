@@ -25,12 +25,15 @@ zero is significant: keep them as strings). Receipt pages are filled in by
 Sam's Club's scripts after load, so they are read from the rendered tab.
 
 **CSV contract** (financeAgent `finance_toolkit/enrichment/samsclub.py`):
-`Receipt ID,Date,Channel,Club,Payments,Subtotal,Savings,Tax,Total,Item Number,Item Name,Quantity,Line Price`.
+`Receipt ID,Date,Channel,Club,Payments,Subtotal,Savings,Tax,Total,Item Number,Item Name,Quantity,Line Price,Receipt URL`.
 One row per item line, receipt columns repeated. `Payments` is
 `<last four>=<amount>` joined by `|`. `Line Price` is after instant savings,
 so line prices + `Tax` = `Total`; `Subtotal` is before savings
 (`Subtotal - Savings` = sum of lines). financeAgent refuses a receipt that
 doesn't add up to the cent or wasn't paid by exactly one card.
+`Receipt URL` (2.10.0) is the receipt page with only `groupId` and
+`storePurchase` kept; it is the only place `groupId` is found, and
+financeAgent puts it in the note so the receipt opens from Actual.
 
 **What real exports showed (2026-12-03, the first working run):**
 
