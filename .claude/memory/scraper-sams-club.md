@@ -6,8 +6,8 @@ metadata:
 ---
 
 Built for financeAgent issue #18 (design note `docs/specs/002-sams-club-receipts.md`
-there). Shipped as 2.8.0; the "View details" fix followed in the same
-version.
+there). Shipped as 2.8.0; opening receipts by their "View details"
+buttons is 2.9.0.
 
 **How it runs.** Off until the owner clicks **Turn on Sam's Club** in the
 options, which requests the optional `samsclub.com` host permission;
