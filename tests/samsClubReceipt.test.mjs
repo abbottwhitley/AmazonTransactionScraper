@@ -73,11 +73,16 @@ try {
   assert.equal(name, 'sams-club-receipts-2026-12-02.csv');
 
   await page.setContent(fixture('samsPurchaseHistory.html'));
-  const links = await page.evaluate(
-    () => window.SamsClubReceiptReader.collectReceiptLinks(document, 'https://www.samsclub.com/en/orders'));
-  assert.deepEqual(links.map((l) => l.receiptId), ['111111111111111111111', '222222222222222222222', '444444444444444444444'],
-    'receipt links once each, in page order; returns/track links and other links ignored');
-  assert.equal(links[0].url, 'https://www.samsclub.com/en/orders/111111111111111111111?groupId=aa&storePurchase=true');
+  const listed = await page.evaluate(() => window.SamsClubReceiptReader.collectReceipts(document));
+  assert.deepEqual(listed.map((r) => r.receiptId),
+    ['111111111111111111111', '22222222222222222222', '33333333333333333333'],
+    'each card\'s View details button, once each, in page order; filter buttons ignored');
+  assert.equal(listed[1].label, 'View details of Fuel, Purchased on Thu, Mar 5');
+  const found = await page.evaluate(() => [
+    window.SamsClubReceiptReader.detailsButton(document, '22222222222222222222')?.textContent,
+    window.SamsClubReceiptReader.detailsButton(document, '99999999999999999999')
+  ]);
+  assert.deepEqual(found, ['View details', null], 'a receipt is opened by its own button; a missing one is null');
 
   const money = await page.evaluate(() => {
     const p = window.SamsClubReceiptReader.parseMoney;

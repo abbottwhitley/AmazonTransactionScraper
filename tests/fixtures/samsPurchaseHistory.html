@@ -1,13 +1,38 @@
 <!DOCTYPE html>
-<!-- Hand-built, invented data: links as a Purchase History page might show
-     them. Only /orders/<receipt number> links count, once each. -->
+<!-- Hand-built, invented data. Mirrors Sam's Club's Purchase History page as
+     rendered in December 2026: one card per receipt (data-testid="order-N"),
+     no links to the receipts, only a "View details" button per card whose
+     data-automation-id carries the receipt number. -->
 <html><body><main>
-  <a href="/en/orders/111111111111111111111?groupId=aa&amp;storePurchase=true">View details</a>
-  <a href="/en/orders/111111111111111111111?groupId=aa&amp;storePurchase=true"><img alt="item"></a>
-  <a href="https://www.samsclub.com/en/orders/222222222222222222222?groupId=bb">View details</a>
-  <a href="/en/orders/333333333333333333333/returns">Start a return</a>
-  <a href="/en/orders/333333333333333333333/track">Track</a>
   <a href="/orders">Purchase history</a>
-  <a href="/ip/Something/12345">A product</a>
-  <a href="/en/orders/444444444444444444444">View details</a>
+  <button data-automation-id="all-filter" aria-label="All, filter applied">All</button>
+  <button data-automation-id="toggle-filter-button" aria-label="Fuel">Fuel</button>
+  <div data-testid="ph-orders-results-section">
+    <div data-testid="order-0">
+      <div id="caption-111111111111111111111-Scan_&amp;_Go">Scan &amp; Go</div>
+      <h2>Purchased on Sat, Mar 7</h2>
+      <button type="button" data-automation-id="view-order-details-link-111111111111111111111"
+        aria-label="View details of Scan &amp; Go, Purchased on Sat, Mar 7">View details</button>
+      <div data-testid="collapsedItemList"><span>5 items</span><img alt="Test Brand Whole Milk 1 gal."></div>
+      <span>Order total $54.60</span>
+    </div>
+    <div data-testid="order-1">
+      <div id="caption-22222222222222222222-Fuel">Fuel</div>
+      <h2>Purchased on Thu, Mar 5</h2>
+      <button type="button" data-automation-id="view-order-details-link-22222222222222222222"
+        aria-label="View details of Fuel, Purchased on Thu, Mar 5">View details</button>
+      <div data-testid="collapsedItemList"><span>1 item</span><img alt="UNLEAD GASOLINE"></div>
+      <span>Order total $40.00</span>
+    </div>
+    <div data-testid="order-2">
+      <div id="caption-33333333333333333333-In_club">In club</div>
+      <h2>Purchased on Mon, Feb 2</h2>
+      <button type="button" data-automation-id="view-order-details-link-33333333333333333333"
+        aria-label="View details of In club, Purchased on Mon, Feb 2">View details</button>
+      <span>Order total $12.00</span>
+    </div>
+  </div>
+  <div class="mobile-copy">
+    <button type="button" data-automation-id="view-order-details-link-111111111111111111111">View details</button>
+  </div>
 </main></body></html>

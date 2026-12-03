@@ -17,7 +17,7 @@
   const MONEY = /^-?\$\s*-?([\d,]+\.\d{2})$/;
   const DATE = /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+(\d{1,2}),\s+(\d{4})\b/;
   const MONTHS = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 };
-  const RECEIPT_PATH = /\/orders\/(\d{15,})\/?$/;
+  const RECEIPT_PATH = /\/orders\/(\d{10,})\/?$/;
   const ITEM_PATH = /\/ip\/[^/]+\/(\d+)/;
 
   /** The element's visible text pieces, in order, trimmed, empty ones dropped. */
@@ -167,26 +167,32 @@
     };
   }
 
+  const DETAILS_BUTTON = 'view-order-details-link-';
+
   /**
-   * The receipt links shown on the Purchase History page, newest first as
-   * the page lists them, one per receipt, full URL with its query string.
+   * The receipts listed on the Purchase History page, in page order (newest
+   * first), once each. The page has no links to them: each card has a
+   * "View details" button, data-automation-id="view-order-details-link-<id>",
+   * that opens the receipt (whose address also needs a groupId the list does
+   * not show). So a receipt is named by its ID and opened by its button.
+   * The label is the button's description, e.g. "View details of Fuel,
+   * Purchased on Thu, Nov 19".
    */
-  function collectReceiptLinks(doc, baseUrl) {
+  function collectReceipts(doc) {
     const seen = new Set();
-    const links = [];
-    for (const anchor of doc.querySelectorAll('a[href]')) {
-      let url;
-      try {
-        url = new URL(anchor.getAttribute('href'), baseUrl);
-      } catch (e) {
-        continue;
-      }
-      const match = url.pathname.match(RECEIPT_PATH);
-      if (!match || seen.has(match[1])) continue;
-      seen.add(match[1]);
-      links.push({ receiptId: match[1], url: url.href });
+    const receipts = [];
+    for (const el of doc.querySelectorAll(`[data-automation-id^="${DETAILS_BUTTON}"]`)) {
+      const receiptId = el.getAttribute('data-automation-id').slice(DETAILS_BUTTON.length);
+      if (!/^\d{10,}$/.test(receiptId) || seen.has(receiptId)) continue;
+      seen.add(receiptId);
+      receipts.push({ receiptId, label: el.getAttribute('aria-label') || '' });
     }
-    return links;
+    return receipts;
+  }
+
+  /** The "View details" button for one receipt on the list page, or null. */
+  function detailsButton(doc, receiptId) {
+    return doc.querySelector(`[data-automation-id="${DETAILS_BUTTON}${receiptId}"]`);
   }
 
   /** "MM/DD/YYYY" -> Date at local midnight, or null. */
@@ -197,7 +203,8 @@
 
   window.SamsClubReceiptReader = {
     readReceipt,
-    collectReceiptLinks,
+    collectReceipts,
+    detailsButton,
     isReceiptReady,
     receiptDate,
     parseMoney,

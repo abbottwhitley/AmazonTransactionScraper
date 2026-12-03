@@ -195,22 +195,29 @@ and the script.
 
 **A run.**
 
-1. Sign in on samsclub.com and open **Purchase History**. Load as many
-   receipts as you need on the page (the export uses only the receipts the
-   page lists).
+1. Sign in on samsclub.com and open **Purchase History**. The export uses
+   the receipts the page lists.
 2. In the **Sam's Club export** panel (bottom right), pick the dates and
    click **Export receipts**.
-3. The tab opens each listed receipt in turn, at least 3 seconds apart, at
-   most 60 per run, and downloads `sams-club-receipts-YYYY-MM-DD.csv` at the
-   end. **Stop** ends the run at any point and downloads what was read.
+3. The run clicks the first receipt's **View details**, reads the receipt,
+   goes back to Purchase History and opens the next, at least 3 seconds
+   apart, at most 60 per run, and downloads
+   `sams-club-receipts-YYYY-MM-DD.csv` at the end. **Stop** ends the run at
+   any point and downloads what was read.
+
+Purchase History has no links to its receipts: each card has a **View
+details** button (`data-automation-id="view-order-details-link-<receipt
+number>"`), and a receipt's address needs a `groupId` the list does not show.
+So the run opens each receipt with its own button rather than by address.
 
 The receipt pages are filled in by Sam's Club's own scripts after they load,
 so each one is read in the tab, as you would see it; nothing is fetched in the
 background and no Sam's Club API is called.
 
 **It stops at once, keeps what it has, and never retries** when a page shows a
-bot or human check, the site sends the tab to sign-in, a receipt does not
-appear within 20 seconds, or the tab goes anywhere else. Do not work around
+bot or human check, the site sends the tab to sign-in, a receipt (or its
+button on Purchase History) does not appear within 20 seconds, or the tab goes
+anywhere else. Do not work around
 such a stop: wait, and export by hand if it happens again.
 
 **The CSV.** Header:
