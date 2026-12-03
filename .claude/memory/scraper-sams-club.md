@@ -1,0 +1,56 @@
+---
+name: scraper-sams-club
+description: How the Sam's Club export works (opens each receipt by its View details button, reads it in the tab), the CSV contract with financeAgent, and what real pages and exports showed
+metadata:
+  type: project
+---
+
+Built for financeAgent issue #18 (design note `docs/specs/002-sams-club-receipts.md`
+there). Shipped as 2.8.0; opening receipts by their "View details"
+buttons is 2.9.0.
+
+**How it runs.** Off until the owner clicks **Turn on Sam's Club** in the
+options, which requests the optional `samsclub.com` host permission;
+`background.js` registers the script only while it is granted, so an
+Amazon-only install never prompts. On Purchase History, the panel's
+**Export receipts** clicks each receipt card's **View details** button,
+reads the receipt in the tab, goes back, and opens the next.
+
+**Purchase History has no receipt links.** Each card's button carries the
+receipt number in `data-automation-id="view-order-details-link-<number>"`,
+and a receipt page's address needs a `groupId` the list doesn't show, so
+receipts can only be opened by their buttons. The first live run found "no
+receipts" for that reason. Receipt numbers are 20 or 21 digits (a leading
+zero is significant: keep them as strings). Receipt pages are filled in by
+Sam's Club's scripts after load, so they are read from the rendered tab.
+
+**CSV contract** (financeAgent `finance_toolkit/enrichment/samsclub.py`):
+`Receipt ID,Date,Channel,Club,Payments,Subtotal,Savings,Tax,Total,Item Number,Item Name,Quantity,Line Price`.
+One row per item line, receipt columns repeated. `Payments` is
+`<last four>=<amount>` joined by `|`. `Line Price` is after instant savings,
+so line prices + `Tax` = `Total`; `Subtotal` is before savings
+(`Subtotal - Savings` = sum of lines). financeAgent refuses a receipt that
+doesn't add up to the cent or wasn't paid by exactly one card.
+
+**What real exports showed (2026-12-03, the first working run):**
+
+- In-club receipts carry full item names, item numbers, quantities and line
+  prices, and reconcile to the cent.
+- A fuel receipt is one line, `UNLEAD GASOLINE`, with no item number and no
+  club name.
+- The same product name can appear with two different item numbers on one
+  receipt.
+- Purchase History lists far fewer receipts than there are Sam's Club card
+  charges (5 listed against dozens of charges over months), and a run ends
+  with "Reached receipts older than the start date". Whether older receipts
+  load on scroll, live under another member's sign-in, or aren't kept is
+  not yet known.
+
+**Why:** the button-only navigation and the CSV arithmetic are the two
+things a future change is most likely to break without an error.
+
+**How to apply:** keep `scrapers/samsClub/receiptPage.js` pure (page in,
+receipt out) and test it on `tests/fixtures/samsReceipt.html` /
+`samsPurchaseHistory.html` (invented data); any CSV change goes with the
+financeAgent parser ([[scraper-project]]), and the stop rules in
+[[scraper-no-automation]] stay.
