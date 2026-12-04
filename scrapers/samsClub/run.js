@@ -160,6 +160,9 @@
     const run = {
       active: true,
       listUrl: location.href,
+      // Whose receipts these are, for the file's name: read now, on the
+      // page the owner started from.
+      member: Csv.memberName(document),
       queue: listed.map((r) => r.receiptId),
       index: 0,
       from: new Date(fy, fm - 1, fd).getTime(),
@@ -176,8 +179,9 @@
     const lines = [why, `${run.receipts.length} receipt(s) exported.`];
     if (run.skipped) lines.push(`${run.skipped} listed receipt(s) were after the end date.`);
     if (run.receipts.length) {
-      downloadCsv(Csv.toCsv(run.receipts), Csv.filename());
-      lines.push(`Saved as ${Csv.filename()}.`);
+      const name = Csv.filename(new Date(), run.member);
+      downloadCsv(Csv.toCsv(run.receipts), name);
+      lines.push(`Saved as ${name}.`);
     }
     show(lines.join('\n'), [button('Close', () => panel().remove())]);
   }
