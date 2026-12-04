@@ -9,11 +9,13 @@
    * repeat on every row of their receipt. Money is a plain positive decimal
    * with two places. Payments: each payment as "<label>=<amount>" joined by
    * "|", a card's label being its last four digits. A receipt with no items
-   * (fuel, perhaps) is one row with the item columns blank.
+   * (fuel, perhaps) is one row with the item columns blank. Receipt URL
+   * (since 2.11.0, last so an older reader's columns stay where they were)
+   * is the receipt page's address, to open it from Actual.
    */
   const HEADER = [
     'Receipt ID', 'Date', 'Channel', 'Club', 'Payments', 'Subtotal', 'Savings', 'Tax', 'Total',
-    'Item Number', 'Item Name', 'Quantity', 'Line Price'
+    'Item Number', 'Item Name', 'Quantity', 'Line Price', 'Receipt URL'
   ];
 
   function escapeCSV(value) {
@@ -39,12 +41,14 @@
       money(receipt.total)
     ];
     const items = receipt.items || [];
-    if (!items.length) return [head.concat(['', '', '', ''])];
+    const url = receipt.url || '';
+    if (!items.length) return [head.concat(['', '', '', '', url])];
     return items.map((item) => head.concat([
       item.number,
       item.name,
       item.quantity === null || item.quantity === undefined ? '' : String(item.quantity),
-      money(item.linePrice)
+      money(item.linePrice),
+      url
     ]));
   }
 

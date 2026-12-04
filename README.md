@@ -224,7 +224,7 @@ anywhere else. Do not work around
 such a stop: wait, and export by hand if it happens again.
 
 **The CSV.** Header:
-`Receipt ID,Date,Channel,Club,Payments,Subtotal,Savings,Tax,Total,Item Number,Item Name,Quantity,Line Price`.
+`Receipt ID,Date,Channel,Club,Payments,Subtotal,Savings,Tax,Total,Item Number,Item Name,Quantity,Line Price,Receipt URL`.
 One row per item line, the receipt's columns repeated on each. `Channel` is
 `club` (an in-club, Scan & Go or checkout-lane receipt) or `online`. Money is a
 plain positive decimal. `Payments` lists each payment as `<last four>=<amount>`

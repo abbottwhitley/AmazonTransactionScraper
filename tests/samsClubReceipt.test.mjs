@@ -26,6 +26,10 @@ try {
   const receipt = await page.evaluate((url) => window.SamsClubReceiptReader.readReceipt(document, url), RECEIPT_URL);
 
   assert.equal(receipt.receiptId, '123456789012345678901');
+  assert.equal(receipt.url, RECEIPT_URL, 'the address to open the receipt again, groupId included');
+  const tracked = await page.evaluate((url) => window.SamsClubReceiptReader.readReceipt(document, url).url,
+    'https://www.samsclub.com/en/orders/123456789012345678901?xid=tracking&groupId=abc&storePurchase=true#top');
+  assert.equal(tracked, RECEIPT_URL, 'only groupId and storePurchase are kept');
   assert.equal(receipt.date, '03/07/2026');
   assert.equal(receipt.channel, 'club');
   assert.equal(receipt.club, "Springfield Sam's Club");
@@ -53,12 +57,12 @@ try {
 
   const csv = await page.evaluate((r) => window.SamsClubCsv.toCsv([r]), receipt);
   assert.equal(csv, [
-    'Receipt ID,Date,Channel,Club,Payments,Subtotal,Savings,Tax,Total,Item Number,Item Name,Quantity,Line Price',
-    "123456789012345678901,03/07/2026,club,Springfield Sam's Club,1234=54.60,56.50,4.00,2.10,54.60,11111111,Test Brand Whole Milk 1 gal.,1,3.50",
-    "123456789012345678901,03/07/2026,club,Springfield Sam's Club,1234=54.60,56.50,4.00,2.10,54.60,22222222,Test Brand Ground Coffee 32 oz.,1,11.00",
-    "123456789012345678901,03/07/2026,club,Springfield Sam's Club,1234=54.60,56.50,4.00,2.10,54.60,33333333,\"Test Brand Paper Towels, 12 rolls\",2,20.00",
-    "123456789012345678901,03/07/2026,club,Springfield Sam's Club,1234=54.60,56.50,4.00,2.10,54.60,44444444,Test Wiper Blade,1,9.00",
-    "123456789012345678901,03/07/2026,club,Springfield Sam's Club,1234=54.60,56.50,4.00,2.10,54.60,55555555,Test Wiper Blade,1,9.00",
+    'Receipt ID,Date,Channel,Club,Payments,Subtotal,Savings,Tax,Total,Item Number,Item Name,Quantity,Line Price,Receipt URL',
+    "123456789012345678901,03/07/2026,club,Springfield Sam's Club,1234=54.60,56.50,4.00,2.10,54.60,11111111,Test Brand Whole Milk 1 gal.,1,3.50,https://www.samsclub.com/en/orders/123456789012345678901?groupId=abc&storePurchase=true",
+    "123456789012345678901,03/07/2026,club,Springfield Sam's Club,1234=54.60,56.50,4.00,2.10,54.60,22222222,Test Brand Ground Coffee 32 oz.,1,11.00,https://www.samsclub.com/en/orders/123456789012345678901?groupId=abc&storePurchase=true",
+    "123456789012345678901,03/07/2026,club,Springfield Sam's Club,1234=54.60,56.50,4.00,2.10,54.60,33333333,\"Test Brand Paper Towels, 12 rolls\",2,20.00,https://www.samsclub.com/en/orders/123456789012345678901?groupId=abc&storePurchase=true",
+    "123456789012345678901,03/07/2026,club,Springfield Sam's Club,1234=54.60,56.50,4.00,2.10,54.60,44444444,Test Wiper Blade,1,9.00,https://www.samsclub.com/en/orders/123456789012345678901?groupId=abc&storePurchase=true",
+    "123456789012345678901,03/07/2026,club,Springfield Sam's Club,1234=54.60,56.50,4.00,2.10,54.60,55555555,Test Wiper Blade,1,9.00,https://www.samsclub.com/en/orders/123456789012345678901?groupId=abc&storePurchase=true",
     ''
   ].join('\n'));
 
@@ -66,7 +70,7 @@ try {
     receiptId: '999999999999999999999', date: '03/08/2026', channel: 'club', club: 'X',
     payments: [{ label: '1234', amount: 40 }], subtotal: 40, savings: null, tax: 0, total: 40, items: []
   }]));
-  assert.equal(noItems.split('\n')[1], '999999999999999999999,03/08/2026,club,X,1234=40.00,40.00,,0.00,40.00,,,,',
+  assert.equal(noItems.split('\n')[1], '999999999999999999999,03/08/2026,club,X,1234=40.00,40.00,,0.00,40.00,,,,,',
     'a receipt with no items is one row with the item columns blank');
 
   const names = await page.evaluate(() => {
