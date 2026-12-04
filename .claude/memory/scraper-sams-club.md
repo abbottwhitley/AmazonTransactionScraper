@@ -24,6 +24,13 @@ receipts" for that reason. Receipt numbers are 20 or 21 digits (a leading
 zero is significant: keep them as strings). Receipt pages are filled in by
 Sam's Club's scripts after load, so they are read from the rendered tab.
 
+**File name** (2.10.0): `sams-club-receipts-<first name>-YYYY-MM-DD.csv`,
+the first name read at the start of a run from the header greeting
+(`data-testid="logged-in-account-button-name"`, "Hi, <name>"), because the
+household's receipts are split across two members' accounts and each is
+exported under its own sign-in. Without a greeting the name is left out.
+financeAgent does not read the file name.
+
 **CSV contract** (financeAgent `finance_toolkit/enrichment/samsclub.py`):
 `Receipt ID,Date,Channel,Club,Payments,Subtotal,Savings,Tax,Total,Item Number,Item Name,Quantity,Line Price,Receipt URL`.
 One row per item line, receipt columns repeated. `Payments` is

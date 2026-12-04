@@ -57,10 +57,39 @@
     return rows.map((row) => row.map(escapeCSV).join(',')).join('\n') + '\n';
   }
 
-  function filename(now = new Date()) {
+  /**
+   * "sams-club-receipts-<member>-YYYY-MM-DD.csv", so two household members'
+   * exports made the same day are told apart. ``member`` is the signed-in
+   * member's first name (see memberName); without one the name is left out.
+   */
+  function filename(now = new Date(), member = '') {
     const pad = (n) => String(n).padStart(2, '0');
-    return `sams-club-receipts-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.csv`;
+    const who = memberSlug(member);
+    const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    return `sams-club-receipts-${who ? `${who}-` : ''}${day}.csv`;
   }
 
-  window.SamsClubCsv = { HEADER, toCsv, filename };
+  /** A name as it may appear in a filename: lowercase letters and digits, words joined by "-". */
+  function memberSlug(member) {
+    return String(member || '')
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 30);
+  }
+
+  /**
+   * The signed-in member's first name from the page header's greeting
+   * ("Hi, Julian" in data-testid="logged-in-account-button-name"), or "".
+   */
+  function memberName(doc) {
+    const el = doc.querySelector('[data-testid="logged-in-account-button-name"]');
+    const text = el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
+    const m = text.match(/^Hi,?\s+(.+?)!?$/i);
+    return m ? m[1].trim() : '';
+  }
+
+  window.SamsClubCsv = { HEADER, toCsv, filename, memberName };
 })();

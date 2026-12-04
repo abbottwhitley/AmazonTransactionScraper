@@ -73,8 +73,20 @@ try {
   assert.equal(noItems.split('\n')[1], '999999999999999999999,03/08/2026,club,X,1234=40.00,40.00,,0.00,40.00,,,,,',
     'a receipt with no items is one row with the item columns blank');
 
-  const name = await page.evaluate(() => window.SamsClubCsv.filename(new Date(2026, 11, 2)));
-  assert.equal(name, 'sams-club-receipts-2026-12-02.csv');
+  const names = await page.evaluate(() => {
+    const f = window.SamsClubCsv.filename;
+    const day = new Date(2026, 11, 2);
+    return [f(day), f(day, 'Pat'), f(day, ' Mary Ann '), f(day, 'José'), f(day, '../x')];
+  });
+  assert.deepEqual(names, [
+    'sams-club-receipts-2026-12-02.csv',
+    'sams-club-receipts-pat-2026-12-02.csv',
+    'sams-club-receipts-mary-ann-2026-12-02.csv',
+    'sams-club-receipts-jose-2026-12-02.csv',
+    'sams-club-receipts-x-2026-12-02.csv'
+  ], 'named for the member; no member, no name; only letters, digits and "-"');
+  const nobody = await page.evaluate(() => window.SamsClubCsv.memberName(document));
+  assert.equal(nobody, '', 'the receipt fixture has no greeting');
 
   await page.setContent(fixture('samsPurchaseHistory.html'));
   const listed = await page.evaluate(() => window.SamsClubReceiptReader.collectReceipts(document));
@@ -87,6 +99,8 @@ try {
     window.SamsClubReceiptReader.detailsButton(document, '99999999999999999999')
   ]);
   assert.deepEqual(found, ['View details', null], 'a receipt is opened by its own button; a missing one is null');
+  const member = await page.evaluate(() => window.SamsClubCsv.memberName(document));
+  assert.equal(member, 'Pat', 'the signed-in member, from the header greeting');
 
   const money = await page.evaluate(() => {
     const p = window.SamsClubReceiptReader.parseMoney;
