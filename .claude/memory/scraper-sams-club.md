@@ -9,10 +9,12 @@ Built for financeAgent issue #18 (design note `docs/specs/002-sams-club-receipts
 there). Shipped as 2.8.0; opening receipts by their "View details"
 buttons is 2.9.0.
 
-**How it runs.** Off until the owner clicks **Turn on Sam's Club** in the
-options, which requests the optional `samsclub.com` host permission;
-`background.js` registers the script only while it is granted, so an
-Amazon-only install never prompts. On Purchase History, the panel's
+**How it runs.** On by default since 2.12.0 (the owner's call,
+2026-12-04): `samsclub.com` is a required host permission and the script is
+a manifest content script. Before that it was opt-in through an options
+page that registered the script at run time; `background.js` now only
+removes that old registration, and `run.js` guards against loading twice.
+On Purchase History, the panel's
 **Export receipts** clicks each receipt card's **View details** button,
 reads the receipt in the tab, goes back, and opens the next.
 

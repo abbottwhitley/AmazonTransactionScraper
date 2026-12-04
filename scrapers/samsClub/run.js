@@ -1,9 +1,13 @@
 (function() {
   'use strict';
 
+  // Load once, even if an older run-time registration of this script is
+  // still in place beside the manifest's (see background.js).
+  if (window.__samsClubRunLoaded) return;
+  window.__samsClubRunLoaded = true;
+
   /**
-   * The Sam's Club export run. Injected on samsclub.com only after the owner
-   * turns Sam's Club on in the extension's options (an optional permission).
+   * The Sam's Club export run. Loaded on samsclub.com (manifest.json).
    *
    * Nothing happens until the owner clicks "Export receipts" on Purchase
    * History. The run then opens the receipts listed there one at a time, by
