@@ -2,7 +2,8 @@
 <!-- Hand-built, invented data. Mirrors Sam's Club's Purchase History page as
      rendered in December 2026: one card per receipt (data-testid="order-N"),
      no links to the receipts, only a "View details" button per card whose
-     data-automation-id carries the receipt number. -->
+     data-automation-id carries the receipt number; ten a page, then a
+     "Next page" button in <nav aria-label="Pagination">. -->
 <html><body>
 <header><a href="/account"><div data-testid="logged-in-account-button-name">Hi, Pat</div><div>Account</div></a></header>
 <main>
@@ -34,6 +35,9 @@
       <span>Order total $12.00</span>
     </div>
   </div>
+  <nav class="mv5" aria-label="Pagination"><ul><li>
+    <button type="button" data-automation-id="next-pages-button" aria-label="Next page"><i class="ld ld-ChevronRight"></i></button>
+  </li></ul></nav>
   <div class="mobile-copy">
     <button type="button" data-automation-id="view-order-details-link-111111111111111111111">View details</button>
   </div>

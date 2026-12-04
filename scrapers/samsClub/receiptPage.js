@@ -210,6 +210,19 @@
     return doc.querySelector(`[data-automation-id="${DETAILS_BUTTON}${receiptId}"]`);
   }
 
+  /**
+   * Purchase History shows ten receipts at a time. Below them is
+   * <nav aria-label="Pagination"> with a "Next page" button,
+   * data-automation-id="next-pages-button" (there is no page link or
+   * address to go to). Returns that button, or null when there is none or it
+   * is disabled (the last page).
+   */
+  function nextPageButton(doc) {
+    const b = doc.querySelector('[data-automation-id="next-pages-button"]');
+    if (!b || b.disabled || b.getAttribute('aria-disabled') === 'true') return null;
+    return b;
+  }
+
   /** "MM/DD/YYYY" -> Date at local midnight, or null. */
   function receiptDate(text) {
     const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text || '');
@@ -220,6 +233,7 @@
     readReceipt,
     collectReceipts,
     detailsButton,
+    nextPageButton,
     isReceiptReady,
     receiptDate,
     parseMoney,
