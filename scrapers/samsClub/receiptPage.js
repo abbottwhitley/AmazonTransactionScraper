@@ -95,6 +95,15 @@
     return payments;
   }
 
+  /**
+   * A line cancelled at the register: its tile shows the item's name and
+   * "Voided" where the price would be, and no line price. It was not bought,
+   * so it is not exported (seen on a real receipt, 2026-12).
+   */
+  function isVoided(tile) {
+    return !tile.querySelector('[data-testid="line-price"]') && textParts(tile).some((p) => /^voided$/i.test(p));
+  }
+
   function readItem(tile) {
     const nameEl = tile.querySelector('[data-testid="productName"]');
     const name = nameEl ? textParts(nameEl).join(' ') : '';
@@ -178,7 +187,7 @@
       total: moneyAfter(totals, 'Total'),
       // Only the item tiles: the page lists every item again further down
       // (the printable invoice), which must not be read twice.
-      items: Array.from(doc.querySelectorAll('[data-testid="itemtile-stack"]')).map(readItem)
+      items: Array.from(doc.querySelectorAll('[data-testid="itemtile-stack"]')).filter((t) => !isVoided(t)).map(readItem)
     };
   }
 

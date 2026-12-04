@@ -44,7 +44,7 @@ try {
     { number: '33333333', name: 'Test Brand Paper Towels, 12 rolls', quantity: 2, linePrice: 20 },
     { number: '44444444', name: 'Test Wiper Blade', quantity: 1, linePrice: 9 },
     { number: '55555555', name: 'Test Wiper Blade', quantity: 1, linePrice: 9 }
-  ], 'only the item tiles, not the invoice copy; line price after savings');
+  ], 'only the item tiles, not the invoice copy, nor a voided line; line price after savings');
   const lines = receipt.items.reduce((sum, i) => sum + i.linePrice, 0);
   assert.equal(Math.round((lines + receipt.tax) * 100), Math.round(receipt.total * 100), 'line prices + tax = total');
 
