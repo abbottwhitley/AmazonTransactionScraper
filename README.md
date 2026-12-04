@@ -202,8 +202,11 @@ and the script.
 3. The run clicks the first receipt's **View details**, reads the receipt,
    goes back to Purchase History and opens the next, at least 3 seconds
    apart, at most 60 per run, and downloads
-   `sams-club-receipts-YYYY-MM-DD.csv` at the end. **Stop** ends the run at
-   any point and downloads what was read.
+   `sams-club-receipts-<first name>-YYYY-MM-DD.csv` at the end, named for
+   the member signed in (the header's "Hi, <name>"), so two household
+   members' exports are told apart; without a name it is
+   `sams-club-receipts-YYYY-MM-DD.csv`. **Stop** ends the run at any point
+   and downloads what was read.
 
 Purchase History has no links to its receipts: each card has a **View
 details** button (`data-automation-id="view-order-details-link-<receipt
