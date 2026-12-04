@@ -166,8 +166,8 @@ const CONFIG = {
 The extension currently works on:
 - `https://*.amazon.com/*/cpe/yourpayments/transactions*` (Primary - Transactions page)
 
-With Sam's Club turned on (see below), also on `https://www.samsclub.com/*`,
-where it acts only on Purchase History (`/orders`) and receipt pages.
+Also on `https://www.samsclub.com/*`, where it acts only on Purchase
+History (`/orders`) and receipt pages, and only when you click its button.
 
 It also loads on (but may not fully function):
 - `https://*.amazon.com/*/gp/css/order-history*`
@@ -179,19 +179,17 @@ It also loads on (but may not fully function):
 - `activeTab`: To access the current Amazon page
 - `downloads`: To download the CSV file
 - `storage`: To persist user preferences (date filter settings and CSV format preference), and a Sam's Club run in progress
-- `host_permissions`: To access Amazon.com domains for fetching order detail pages
-- `scripting`: To add the Sam's Club script only once Sam's Club is turned on (no prompt on its own)
-- `optional_host_permissions` (`samsclub.com`): asked for only when you turn Sam's Club on in the options; an Amazon-only install never asks
+- `host_permissions`: Amazon.com, for fetching order detail pages; samsclub.com, for the Sam's Club export (since 2.12.0; before that it was an option turned on by hand)
+- `scripting`: To remove the Sam's Club script registration left by versions before 2.12.0
 
 ## Sam's Club receipts (since 2.8.0)
 
 Exports the receipts on Sam's Club's Purchase History page, one CSV row per
 item line, for financeAgent to split a warehouse run by category.
 
-**Turning it on.** Open the extension's options (chrome://extensions → the
-extension → Details → Extension options) and click **Turn on Sam's Club**.
-Chrome asks you to allow samsclub.com. **Turn off** removes the permission
-and the script.
+**On by default** since 2.12.0: nothing to turn on. Updating from an
+earlier version, Chrome may ask you to allow samsclub.com before it turns
+the extension back on.
 
 **A run.**
 
@@ -235,8 +233,7 @@ layout (`enrichment/samsclub.py`); change both together.
 
 Code: `scrapers/samsClub/receiptPage.js` (reads a page; pure),
 `scrapers/samsClub/run.js` (the run and its panel), `data/samsClubCsv.js`,
-`background.js` (registers the script while the permission is granted),
-`options/`. Test: `node tests/samsClubReceipt.test.mjs`.
+`background.js` (removes a pre-2.12.0 registration). Test: `node tests/samsClubReceipt.test.mjs`.
 
 ## File Structure
 
