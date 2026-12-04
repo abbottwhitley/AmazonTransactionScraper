@@ -38,7 +38,7 @@ One row per item line, receipt columns repeated. `Payments` is
 so line prices + `Tax` = `Total`; `Subtotal` is before savings
 (`Subtotal - Savings` = sum of lines). financeAgent refuses a receipt that
 doesn't add up to the cent or wasn't paid by exactly one card.
-`Receipt URL` (2.10.0) is the receipt page with only `groupId` and
+`Receipt URL` (2.11.0) is the receipt page with only `groupId` and
 `storePurchase` kept; it is the only place `groupId` is found, and
 financeAgent puts it in the note so the receipt opens from Actual.
 

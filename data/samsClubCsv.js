@@ -10,7 +10,7 @@
    * with two places. Payments: each payment as "<label>=<amount>" joined by
    * "|", a card's label being its last four digits. A receipt with no items
    * (fuel, perhaps) is one row with the item columns blank. Receipt URL
-   * (since 2.10.0, last so an older reader's columns stay where they were)
+   * (since 2.11.0, last so an older reader's columns stay where they were)
    * is the receipt page's address, to open it from Actual.
    */
   const HEADER = [
