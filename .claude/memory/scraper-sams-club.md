@@ -59,6 +59,14 @@ financeAgent puts it in the note so the receipt opens from Actual.
   club name.
 - The same product name can appear with two different item numbers on one
   receipt.
+- Instant savings show two ways. Usually on the item ("$6.00 from savings",
+  "Was $19.98"), and the line price is already after it. Sometimes only in
+  the totals ("Savings -$5.00", tied to no item): the line prices then add
+  up to the subtotal before savings, and financeAgent accepts the receipt
+  when lines - savings + tax = total, spreading the saving like tax.
+- A line cancelled at the register shows as a tile with the item's name and
+  "Voided" and no price. It is skipped (2.15.0); before that it was exported
+  with a blank price.
 - Purchase History is per member sign-in: a household with two members'
   cards has two histories, and each member exports their own (hence the
   member's name in the file name, 2.11.0).
