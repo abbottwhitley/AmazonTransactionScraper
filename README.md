@@ -193,13 +193,16 @@ the extension back on.
 
 **A run.**
 
-1. Sign in on samsclub.com and open **Purchase History**. The export uses
-   the receipts the page lists.
+1. Sign in on samsclub.com and open **Purchase History** (its first page).
 2. In the **Sam's Club export** panel (bottom right), pick the dates and
    click **Export receipts**.
 3. The run clicks the first receipt's **View details**, reads the receipt,
    goes back to Purchase History and opens the next, at least 3 seconds
-   apart, at most 60 per run, and downloads
+   apart, at most 60 per run. Purchase History shows ten receipts a page:
+   when a page's receipts are read and the start date is not reached yet,
+   the run clicks the page's **Next page** button (since 2.13.0) and goes
+   on. It ends at the first receipt older than the start date or after the
+   last page, and downloads
    `sams-club-receipts-<first name>-YYYY-MM-DD.csv` at the end, named for
    the member signed in (the header's "Hi, <name>"), so two household
    members' exports are told apart; without a name it is
@@ -210,6 +213,10 @@ Purchase History has no links to its receipts: each card has a **View
 details** button (`data-automation-id="view-order-details-link-<receipt
 number>"`), and a receipt's address needs a `groupId` the list does not show.
 So the run opens each receipt with its own button rather than by address.
+Paging is the same: the only way to page 2 is the **Next page** button
+(`data-automation-id="next-pages-button"` in `<nav aria-label="Pagination">`).
+Coming back from a receipt can land on page 1 again, so the run clicks
+**Next page** until the receipt it wants is listed.
 
 The receipt pages are filled in by Sam's Club's own scripts after they load,
 so each one is read in the tab, as you would see it; nothing is fetched in the

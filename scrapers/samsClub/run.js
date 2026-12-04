@@ -14,7 +14,10 @@
    * clicking each card's own "View details" button (the page has no links to
    * them), reads the receipt, goes back to Purchase History and opens the
    * next, waiting at least PAUSE_MS each time, and downloads one CSV at the
-   * end. It stops at once -- keeping what it has, never retrying
+   * end. Purchase History shows ten receipts at a time: when the run has
+   * read a page's receipts and has not yet reached the start date, it clicks
+   * the page's own "Next page" button (again at least PAUSE_MS apart) and
+   * carries on with the receipts that appear. It stops at once -- keeping what it has, never retrying
    * -- at a bot or human check, a sign-in page, a receipt that does not
    * render within RENDER_TIMEOUT_MS, or the Stop button.
    */
@@ -26,6 +29,9 @@
   const RENDER_TIMEOUT_MS = 20000;
   const POLL_MS = 500;
   const MAX_RECEIPTS = 60;
+  // The most "Next page" clicks one step may take; Purchase History shows
+  // ten receipts a page, so this is well past MAX_RECEIPTS.
+  const MAX_PAGES = 12;
   const PANEL_ID = 'sams-export-panel';
   const BLOCK_TEXT = /are you (a )?human|not a robot|no robots allowed|let us know you'?re human|verify (that )?you are|press (&|and) hold|captcha/i;
   // Only what a person would see: an invisible captcha widget that ordinary
@@ -131,8 +137,8 @@
     const from = dateInput(isoDate(new Date(now.getFullYear(), now.getMonth() - 1, 1)));
     const to = dateInput(isoDate(now));
     const el = show(
-      'Exports the receipts listed on this page, ' +
-        `up to ${MAX_RECEIPTS}, opening each in this tab. Receipts dated:`,
+      'Exports the receipts in Purchase History, newest first, going on to ' +
+        `the next page as needed, up to ${MAX_RECEIPTS}, opening each in this tab. Receipts dated:`,
       []
     );
     const row = document.createElement('div');
@@ -172,7 +178,10 @@
       from: new Date(fy, fm - 1, fd).getTime(),
       to: new Date(ty, tm - 1, td).getTime(),
       receipts: [],
-      skipped: 0
+      skipped: 0,
+      // Set when every queued receipt has been read: the next visit to
+      // Purchase History pages forward for more.
+      needMore: false
     };
     await saveRun(run);
     await openNext(run);
@@ -235,14 +244,87 @@
     if (latest && latest.active) await finish(latest, `${reason}. The run stopped here and will not retry.`);
   }
 
-  /** On Purchase History: click the next receipt's "View details" button. */
+  function listedIds() {
+    return Reader.collectReceipts(document).map((r) => r.receiptId);
+  }
+
+  /**
+   * Click "Next page" once, PAUSE_MS after the last step, and wait for a
+   * different set of receipts. Returns { ready }, { stop: reason }, or
+   * { last: true } when there is no next page.
+   */
+  async function nextPage(run) {
+    if (!Reader.nextPageButton(document)) return { last: true };
+    await sleep(PAUSE_MS);
+    const latest = await loadRun();
+    if (!latest || !latest.active) return { stop: 'Stopped.' };
+    const before = listedIds().join(',');
+    const next = Reader.nextPageButton(document);
+    if (!next) return { last: true };
+    next.click();
+    return waitFor(() => {
+      const now = listedIds();
+      return now.length > 0 && now.join(',') !== before;
+    }, 'The next page of Purchase History');
+  }
+
+  /**
+   * On Purchase History, after every queued receipt is read: page forward to
+   * the first page with receipts not yet queued and queue them. Returns
+   * { ready }, { stop: reason } or { last: true }.
+   */
+  async function queueMore(run) {
+    const listed = await waitFor(() => listedIds().length > 0, 'Purchase History');
+    if (listed.stop) return listed;
+    const queued = new Set(run.queue);
+    for (let page = 0; page < MAX_PAGES; page += 1) {
+      const fresh = listedIds().filter((id) => !queued.has(id));
+      if (fresh.length) {
+        run.queue.push(...fresh);
+        run.needMore = false;
+        // If paging changed the address, come back straight to this page.
+        if (isListPage() && location.href !== run.listUrl) run.listUrl = location.href;
+        await saveRun(run);
+        return { ready: true };
+      }
+      show(`Read ${run.index} receipt(s). Going to the next page of Purchase History…`, [stopButton(run)]);
+      const moved = await nextPage(run);
+      if (!moved.ready) return moved;
+    }
+    return { stop: `No new receipts after ${MAX_PAGES} pages` };
+  }
+
+  /** On Purchase History: click the next receipt's "View details" button,
+   * paging forward to it if the page came back on an earlier page. */
   async function openNext(run) {
+    if (run.needMore) {
+      const more = await queueMore(run);
+      if (more.last) {
+        await finish(run, 'All receipts in Purchase History read.');
+        return;
+      }
+      if (more.stop) {
+        await stopHere(more.stop);
+        return;
+      }
+    }
     const id = run.queue[run.index];
-    show(`Opening receipt ${run.index + 1} of ${run.queue.length}…`, [stopButton(run)]);
-    const waited = await waitFor(() => !!Reader.detailsButton(document, id), `Receipt ${run.index + 1} on Purchase History`);
-    if (waited.stop) {
-      await stopHere(waited.stop);
+    show(`Opening receipt ${run.index + 1} of ${run.queue.length} found so far…`, [stopButton(run)]);
+    const listed = await waitFor(() => listedIds().length > 0, 'Purchase History');
+    if (listed.stop) {
+      await stopHere(listed.stop);
       return;
+    }
+    for (let page = 0; !Reader.detailsButton(document, id); page += 1) {
+      const moved = page < MAX_PAGES ? await nextPage(run) : { stop: `Receipt ${run.index + 1} not found in ${MAX_PAGES} pages` };
+      if (moved.last) {
+        await stopHere(`Receipt ${run.index + 1} is no longer listed in Purchase History`);
+        return;
+      }
+      if (moved.stop) {
+        await stopHere(moved.stop);
+        return;
+      }
     }
     const latest = await loadRun();
     if (!latest || !latest.active) return;
@@ -274,15 +356,19 @@
       run.receipts.push(receipt);
     }
     run.index += 1;
-    if (!done && run.index >= run.queue.length) done = 'All listed receipts read.';
-    if (!done && run.receipts.length >= MAX_RECEIPTS) done = `Stopped at the limit of ${MAX_RECEIPTS} receipts.`;
+    if (!done && run.receipts.length >= MAX_RECEIPTS) {
+      done = `Stopped at the limit of ${MAX_RECEIPTS} receipts. For older ones, run again ending at the oldest date exported.`;
+    }
+    // Every queued receipt read and the start date not reached: the next
+    // page of Purchase History may hold more.
+    if (!done && run.index >= run.queue.length) run.needMore = true;
     if (done) {
       await finish(run, done);
       return;
     }
 
     await saveRun(run);
-    show(`Read receipt ${run.index} of ${run.queue.length}. Next in ${PAUSE_MS / 1000} seconds…`, [stopButton(run)]);
+    show(`Read receipt ${run.index} (${run.receipts.length} exported). Next in ${PAUSE_MS / 1000} seconds…`, [stopButton(run)]);
     await sleep(PAUSE_MS);
     const latest = await loadRun();
     if (!latest || !latest.active) return; // stopped while waiting

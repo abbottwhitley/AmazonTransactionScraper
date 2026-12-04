@@ -99,6 +99,21 @@ try {
     window.SamsClubReceiptReader.detailsButton(document, '99999999999999999999')
   ]);
   assert.deepEqual(found, ['View details', null], 'a receipt is opened by its own button; a missing one is null');
+  const nextLabel = await page.evaluate(() => window.SamsClubReceiptReader.nextPageButton(document)?.getAttribute('aria-label'));
+  assert.equal(nextLabel, 'Next page', 'the Pagination nav\'s Next page button');
+  const lastPage = await page.evaluate(() => {
+    const b = document.querySelector('[data-automation-id="next-pages-button"]');
+    b.setAttribute('aria-disabled', 'true');
+    const ariaDisabled = window.SamsClubReceiptReader.nextPageButton(document);
+    b.removeAttribute('aria-disabled');
+    b.disabled = true;
+    const disabled = window.SamsClubReceiptReader.nextPageButton(document);
+    b.remove();
+    const gone = window.SamsClubReceiptReader.nextPageButton(document);
+    return [ariaDisabled, disabled, gone];
+  });
+  assert.deepEqual(lastPage, [null, null, null], 'a disabled or missing Next page button means the last page');
+  await page.setContent(fixture('samsPurchaseHistory.html'));
   const member = await page.evaluate(() => window.SamsClubCsv.memberName(document));
   assert.equal(member, 'Pat', 'the signed-in member, from the header greeting');
 

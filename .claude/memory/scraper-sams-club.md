@@ -16,7 +16,14 @@ page that registered the script at run time; `background.js` now only
 removes that old registration, and `run.js` guards against loading twice.
 On Purchase History, the panel's
 **Export receipts** clicks each receipt card's **View details** button,
-reads the receipt in the tab, goes back, and opens the next.
+reads the receipt in the tab, goes back, and opens the next. Purchase
+History shows ten receipts a page; since 2.13.0 the run clicks **Next page**
+(`data-automation-id="next-pages-button"`, the only way to page 2: no page
+link or address) when a page is read and the start date isn't reached, and
+after each receipt clicks it again until the wanted receipt is listed,
+since coming back may land on page 1. Whether paging changes the address
+was not known when this was built; if it does, the run returns to that
+address directly.
 
 **Purchase History has no receipt links.** Each card's button carries the
 receipt number in `data-automation-id="view-order-details-link-<number>"`,
@@ -52,11 +59,11 @@ financeAgent puts it in the note so the receipt opens from Actual.
   club name.
 - The same product name can appear with two different item numbers on one
   receipt.
-- Purchase History lists far fewer receipts than there are Sam's Club card
-  charges (5 listed against dozens of charges over months), and a run ends
-  with "Reached receipts older than the start date". Whether older receipts
-  load on scroll, live under another member's sign-in, or aren't kept is
-  not yet known.
+- Purchase History is per member sign-in: a household with two members'
+  cards has two histories, and each member exports their own (hence the
+  member's name in the file name, 2.11.0).
+- A member with more than ten receipts gets a **Next page** button; before
+  2.13.0 the run read only the first ten.
 
 **Why:** the button-only navigation and the CSV arithmetic are the two
 things a future change is most likely to break without an error.
