@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Amazon Transaction Exporter",
-  "version": "2.13.0",
+  "version": "2.14.0",
   "description": "Export Amazon transaction history and Sam's Club receipts to CSV",
   "permissions": [
     "activeTab",

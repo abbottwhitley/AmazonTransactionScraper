@@ -39,6 +39,18 @@
   const BLOCK_SELECTORS = ['#px-captcha'];
 
   const storage = chrome.storage.local;
+  // True while a step of the run (or the start) is working; see watch().
+  let busy = false;
+
+  async function oneStep(fn) {
+    if (busy) return;
+    busy = true;
+    try {
+      await fn();
+    } finally {
+      busy = false;
+    }
+  }
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   function isListPage(loc = location) {
@@ -145,7 +157,7 @@
     row.style.marginTop = '6px';
     row.append(from, to);
     el.dataset.kind = 'start';
-    el.append(row, button('Export receipts', () => startRun(from.value, to.value)));
+    el.append(row, button('Export receipts', () => oneStep(() => startRun(from.value, to.value))));
   }
 
   // ---------- the run ----------
@@ -254,6 +266,7 @@
    * { last: true } when there is no next page.
    */
   async function nextPage(run) {
+    if (!isListPage()) return { stop: 'The tab left Purchase History' };
     if (!Reader.nextPageButton(document)) return { last: true };
     await sleep(PAUSE_MS);
     const latest = await loadRun();
@@ -316,6 +329,9 @@
       return;
     }
     for (let page = 0; !Reader.detailsButton(document, id); page += 1) {
+      // The tab has moved on (to a receipt, say): this step is over, and
+      // the address watcher decides what the new page needs.
+      if (!isListPage()) return;
       const moved = page < MAX_PAGES ? await nextPage(run) : { stop: `Receipt ${run.index + 1} not found in ${MAX_PAGES} pages` };
       if (moved.last) {
         await stopHere(`Receipt ${run.index + 1} is no longer listed in Purchase History`);
@@ -400,13 +416,16 @@
   }
 
   // The site opens a receipt without a page load (it is a single-page app),
-  // so look again whenever the address changes.
+  // so look again whenever the address changes. One step at a time: paging
+  // Purchase History can change the address too, and in 2.13.0 a second step
+  // started then ran beside the first and stopped the run on the receipt the
+  // first had just opened. While a step runs the watcher waits; an address
+  // change during the step is handled once it is done.
   let lastPath = null;
   function watch() {
-    if (location.pathname !== lastPath) {
-      lastPath = location.pathname;
-      onPage();
-    }
+    if (busy || location.pathname === lastPath) return;
+    lastPath = location.pathname;
+    oneStep(onPage);
   }
 
   if (document.readyState === 'loading') {
