@@ -25,6 +25,17 @@ since coming back may land on page 1. Whether paging changes the address
 was not known when this was built; if it does, the run returns to that
 address directly.
 
+**One step at a time** (2.14.0). The site is a single-page app, so
+`run.js` watches the address and starts a step whenever it changes.
+Clicking Next page changed the address too, and in 2.13.0 that started a
+second step beside the first: the first opened receipt 11, the second,
+now on that receipt, found no Next page button and stopped the run ("no
+longer listed"). Steps now run through `oneStep()` (a `busy` flag; the
+watcher waits while a step runs and handles a change it saw afterwards),
+the Export button included, and a step that finds the tab has left
+Purchase History ends quietly. With 2.14.0 a member's July to December
+(49 receipts over five pages) exported in one run.
+
 **Purchase History has no receipt links.** Each card's button carries the
 receipt number in `data-automation-id="view-order-details-link-<number>"`,
 and a receipt page's address needs a `groupId` the list doesn't show, so
@@ -43,10 +54,14 @@ financeAgent does not read the file name.
 **CSV contract** (financeAgent `finance_toolkit/enrichment/samsclub.py`):
 `Receipt ID,Date,Channel,Club,Payments,Subtotal,Savings,Tax,Total,Item Number,Item Name,Quantity,Line Price,Receipt URL`.
 One row per item line, receipt columns repeated. `Payments` is
-`<last four>=<amount>` joined by `|`. `Line Price` is after instant savings,
-so line prices + `Tax` = `Total`; `Subtotal` is before savings
-(`Subtotal - Savings` = sum of lines). financeAgent refuses a receipt that
-doesn't add up to the cent or wasn't paid by exactly one card.
+`<last four>=<amount>` joined by `|`. `Line Price` is the line's price as
+the receipt shows it: after a saving printed on the item, so usually line
+prices + `Tax` = `Total`; when a saving shows only in the totals, line
+prices - `Savings` + `Tax` = `Total` (see below). financeAgent sets aside
+(lists as "not used", the rest of the file still used) a receipt that
+adds up neither way, has a line with no price, or wasn't paid by exactly
+one card; it refuses the whole file only for a wrong header, an unreadable
+amount or date, or a Receipt URL that isn't that receipt's page.
 `Receipt URL` (2.11.0) is the receipt page with only `groupId` and
 `storePurchase` kept; it is the only place `groupId` is found, and
 financeAgent puts it in the note so the receipt opens from Actual.
@@ -72,6 +87,12 @@ financeAgent puts it in the note so the receipt opens from Actual.
   member's name in the file name, 2.11.0).
 - A member with more than ten receipts gets a **Next page** button; before
   2.13.0 the run read only the first ten.
+- Saved real pages for diagnosis (untracked, `htmlReferences/sams/`):
+  Purchase History with one and with several pages, a receipt with a
+  per-item saving, and one with a voided line and a totals-only saving.
+- An export opened and saved in a spreadsheet loses its Receipt IDs
+  (`6.16772E+19`); financeAgent refuses it. Edit in a text editor or
+  re-export.
 
 **Why:** the button-only navigation and the CSV arithmetic are the two
 things a future change is most likely to break without an error.

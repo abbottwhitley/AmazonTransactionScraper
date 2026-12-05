@@ -12,7 +12,12 @@ patch number is rarely needed. Note the version in the commit subject, as in
 `Export Sam's Club receipts (2.8.0)`.
 
 Minor and major changes go through a GitHub pull request, merged when the
-owner says so; a patch-level change may go straight to `main`. Changes that
+owner says so; a patch-level change may go straight to `main`. The GitHub
+token in Claude's sessions cannot open pull requests in this repo
+(`createPullRequest` is refused): push the branch and let the owner open
+and merge it, or merge into the local `main` when the owner says so, and
+push only when told (the owner tests from the local `main` before
+pushing). Changes that
 don't touch the extension (this memory, README-only fixes) need no bump.
 
 **Why:** the version shows on the extension's card at `chrome://extensions`.
